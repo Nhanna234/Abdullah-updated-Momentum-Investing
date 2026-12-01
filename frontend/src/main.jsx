@@ -437,7 +437,7 @@ function App() {
   return <div className="shell">
     {mobileNav && <button type="button" className="nav-shade" aria-label="Close navigation" onClick={() => setMobileNav(false)}/>}
     <aside className={'sidebar ' + (mobileNav ? 'shown' : '')}>
-      <div className="brand"><div className="brand-icon"><TrendingUp size={23} strokeWidth={2.4}/></div><div><strong>Momentum Lab</strong><small>Research terminal</small></div></div>
+      <div className="brand"><div className="brand-icon"><TrendingUp size={23} strokeWidth={2.4}/></div><div><strong>Momentum Lab</strong><small>{'MBA project · Unveiling Alpha'}</small></div></div>
       <div className="nav-label">Workspace</div>
       <nav>
         <button type="button" className={mode === 'backtest' ? 'selected' : ''} onClick={() => switchMode('backtest')}><BarChart3 size={19}/>Backtest<ArrowRight className="nav-arrow" size={15}/></button>
