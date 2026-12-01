@@ -14,7 +14,7 @@ import Manual, { printManual } from './manual.jsx'
 const INDEXES = ['Nifty 50', 'Nifty 100', 'Nifty LargeMidcap 250', 'Nifty Smallcap 250', 'Nifty 500',
   'Nifty Microcap 250', 'Nifty Total Market', 'Quality Stocks']
 const PARAMS = { lookback: 10, skip: 2, top_n: 10, threshold: 20, ema_span: 12, f1: true,
-  f2: false, max_ext: .4, f3: true, min_cr: .5, low_cr_action: 'pending', exit_ema: true,
+  f2: true, max_ext: .7, f3: true, min_cr: .5, low_cr_action: 'pending', exit_ema: true,
   exit_sl: false, sl_pct: .2, exit_ts: false, ts_pct: .25, capital: 1000000, cash_ret: 0 }
 const VIEWS = { backtest: 'Backtest', present: 'Present holdings', rules: 'Rules' }
 const HERO = {

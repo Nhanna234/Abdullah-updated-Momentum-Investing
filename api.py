@@ -23,7 +23,7 @@ INDEXES = [*e.INDEX_FILES, "Quality Stocks"]
 # The sidebar's universe filters, kept apart from the strategy parameters above.
 FILTERS = dict(exclude_lenders=True, exclude_financials=False, omit="", keep="")
 DEFAULTS = dict(lookback=10, skip=2, top_n=10, threshold=20, ema_span=12, f1=True,
-                f2=False, max_ext=.4, f3=True, min_cr=.5, low_cr_action="pending",
+                f2=True, max_ext=.70, f3=True, min_cr=.5, low_cr_action="pending",
                 exit_ema=True, exit_sl=False, sl_pct=.2, exit_ts=False, ts_pct=.25,
                 capital=1_000_000, cash_ret=0)
 
