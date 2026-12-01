@@ -3,13 +3,13 @@ import { createRoot } from 'react-dom/client'
 import {
   Activity, ArrowDownToLine, ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3,
   BookOpen, BriefcaseBusiness, CalendarDays, ChevronDown, ChevronLeft, ChevronRight,
-  CircleHelp, Database, FileSpreadsheet,
+  CircleHelp, Database, Download, FileSpreadsheet,
   Layers3, LineChart, Menu, Play, Settings2, TrendingUp, Upload, X,
 } from 'lucide-react'
 import { CartesianGrid, Line, LineChart as Chart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import './style.css'
 import { streamlitRequest } from './streamlit.js'
-import Manual from './manual.jsx'
+import Manual, { printManual } from './manual.jsx'
 
 const INDEXES = ['Nifty 50', 'Nifty 100', 'Nifty LargeMidcap 250', 'Nifty Smallcap 250', 'Nifty 500',
   'Nifty Microcap 250', 'Nifty Total Market', 'Quality Stocks']
@@ -472,7 +472,17 @@ function App() {
         {result?.notices?.map(message => <div className="notice" key={message}><CircleHelp size={16}/>{message}</div>)}
         {mode !== 'rules' && <LenderSummary lenders={result?.lenders}/>}
 
-        {mode === 'rules' ? <Manual params={params} draft={draft}/> : mode === 'backtest' ? <>
+        {mode === 'rules' ? <>
+          <div className="section-header">
+            <div><h2>Rules and logic</h2><p>Every rule the screener applies, with your current settings</p></div>
+            <div className="overview-actions">
+              <button type="button" className="secondary-button" onClick={() => printManual({
+                index: draft.index, version: config.logicVersion, latest: config.latest })}>
+                <Download size={15}/>Download as PDF</button>
+            </div>
+          </div>
+          <Manual params={params} draft={draft}/>
+        </> : mode === 'backtest' ? <>
           <div className="section-header">
             <div><h2>Performance overview</h2><p>{demo ? 'Illustrative preview' : result.index + ', ' + month(result.range[0]) + ' to ' + month(result.range[1])}</p></div>
             {!demo && <div className="overview-actions">

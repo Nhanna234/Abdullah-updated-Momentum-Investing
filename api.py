@@ -246,6 +246,7 @@ def export_report(body):
 
 def dashboard_config():
     return {"indices": INDEXES, "latest": str(e.last_completed_month()),
+            "logicVersion": e.LOGIC_VERSION,
             "params": DEFAULTS, "filters": FILTERS,
             "lendingLabels": list(lf.LENDING_LABELS)}
 

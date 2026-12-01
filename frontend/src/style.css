@@ -288,3 +288,16 @@ table.held em{font:500 11.5px var(--mono);font-style:normal;color:var(--ink);fon
 .two-lists em{font-style:normal;font:500 11.5px var(--mono);color:var(--ink);white-space:normal;overflow-wrap:anywhere;display:block}
 .two-lists .muted{color:var(--ink-mid);font-size:12px}
 @media (max-width:760px){ .two-lists{grid-template-columns:1fr} }
+
+/* ---- printing the Rules tab ----
+   Used only when the popup for the print window is blocked, so the manual still
+   prints cleanly from the page it is already on. */
+@media print{
+  html,body,#root{height:auto;overflow:visible;background:#fff}
+  .sidebar,.topbar,.section-header,.overlay,.drawer,.notice{display:none !important}
+  .shell,.main,.content{display:block;padding:0;margin:0;max-width:none}
+  .manual{max-width:none}
+  .manual section{break-inside:auto}
+  .manual .rule,.manual .callout,.manual table{break-inside:avoid}
+  .manual h2,.manual h3,.manual h4{break-after:avoid}
+}

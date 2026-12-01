@@ -14,6 +14,75 @@ function Rule({ id, name, on, children }) {
     <p>{children}</p></div></div>
 }
 
+// Printing happens in a window of its own rather than the Streamlit iframe, where browsers
+// disagree about whether print() means the frame or the page around it. The manual's own DOM
+// is cloned, so the PDF carries exactly the settings on screen and nothing can drift.
+const PRINT_CSS = `
+@page{size:A4;margin:18mm 16mm 20mm}
+*{box-sizing:border-box}
+body{margin:0;font:400 10pt/1.55 "IBM Plex Sans",system-ui,sans-serif;color:#16191B;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sheet-head{border-bottom:2px solid #16191B;padding-bottom:10pt;margin-bottom:18pt}
+.sheet-head h1{font-size:19pt;margin:0 0 4pt;letter-spacing:-.01em}
+.sheet-head p{margin:0;font:400 9pt/1.5 "IBM Plex Mono",monospace;color:#636A6D}
+section{margin-bottom:20pt;break-inside:auto}
+section>h2{font-size:13pt;margin:0 0 3pt;padding-bottom:4pt;border-bottom:1px solid #16191B;
+  break-after:avoid}
+section>p:first-of-type{margin-top:4pt}
+h3{font-size:10.5pt;margin:13pt 0 5pt;break-after:avoid}
+h4{font-size:9.8pt;margin:11pt 0 4pt;break-after:avoid}
+p,li{max-width:40em;margin:0 0 7pt}
+ol,ul{padding-left:17pt;margin:0 0 8pt}
+li{margin-bottom:3pt}
+.panel-head p,.hint{color:#636A6D;font-size:9pt}
+.rule{display:grid;grid-template-columns:38pt 1fr;gap:9pt;padding:7pt 0;
+  border-top:1px solid #E6E8E2;break-inside:avoid}
+.rule-id{font:600 8.5pt "IBM Plex Mono",monospace;color:#24405E;padding-top:1pt}
+.rule strong{font-size:10pt}
+.rule em{font:500 7.6pt "IBM Plex Mono",monospace;font-style:normal;margin-left:7pt;
+  padding:1pt 5pt;border:1px solid #D3D6CF;border-radius:2px;color:#636A6D}
+.rule em.on{color:#0B6B45;border-color:#0B6B45}
+.rule em.off{color:#A32B1C;border-color:#A32B1C}
+.rule p{margin:3pt 0 0;color:#3C4245}
+.callout{border-left:2px solid #8A7B4F;padding:5pt 0 5pt 10pt;margin:9pt 0;
+  font-size:9pt;color:#3C4245;break-inside:avoid}
+table{border-collapse:collapse;width:100%;font-size:9pt;margin:7pt 0 11pt;break-inside:avoid}
+th,td{text-align:left;padding:4pt 9pt 4pt 0;border-bottom:1px solid #E6E8E2;vertical-align:top}
+thead th{border-bottom:1px solid #16191B;font-size:8.2pt;color:#636A6D;font-weight:500}
+code,.mono{font-family:"IBM Plex Mono",monospace;font-size:9pt}
+`
+
+export function printManual({ index, version, latest }) {
+  const source = document.querySelector('.manual')
+  if (!source) return false
+  const stamp = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+  const title = `Momentum Lab rules ${version || ''}`.trim()
+  const sheet = window.open('', '_blank', 'width=900,height=1000')
+  if (!sheet) {                       // popup blocked: fall back to printing the page itself
+    window.print()
+    return true
+  }
+  sheet.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>${title}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>${PRINT_CSS}</style></head><body>
+<div class="sheet-head"><h1>Rules and logic</h1>
+<p>Momentum Lab${version ? ' · logic ' + version : ''}${index ? ' · ' + index : ''}${latest ? ' · signal month ' + latest : ''} · printed ${stamp}</p></div>
+${source.outerHTML}
+</body></html>`)
+  sheet.document.close()
+  const go = () => {
+    sheet.focus()
+    sheet.print()
+  }
+  // Give the web fonts a chance to land, or the layout prints against fallback metrics.
+  if (sheet.document.fonts?.ready) sheet.document.fonts.ready.then(() => setTimeout(go, 150))
+  else sheet.setTimeout(go, 700)
+  return true
+}
+
 export default function Manual({ params, draft }) {
   const window = params.lookback + params.skip
   return <div className="manual">
