@@ -17,13 +17,15 @@ from quality_stocks import (QUALITY_CSV, load_quality_history, load_quality_sect
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "frontend" / "dist"
+# Trailing windows offered by the rolling-return chart, in months.
+ROLLING_WINDOWS = (12, 24, 36)
 # NSE basic-industry labels, kept between runs so NSE is asked only about new symbols.
 INDUSTRY_CACHE = ROOT / ".basic-industry.json"
 INDEXES = [*e.INDEX_FILES, "Quality Stocks"]
 # The sidebar's universe filters, kept apart from the strategy parameters above.
 FILTERS = dict(exclude_lenders=True, exclude_financials=False, omit="", keep="")
 DEFAULTS = dict(lookback=10, skip=2, top_n=10, threshold=20, ema_span=12, f1=True,
-                f2=True, max_ext=.70, f3=True, min_cr=.5, low_cr_action="pending",
+                f2=False, max_ext=.70, f3=True, min_cr=.5, low_cr_action="pending",
                 exit_ema=True, exit_sl=False, sl_pct=.2, exit_ts=False, ts_pct=.25,
                 capital=1_000_000, cash_ret=0)
 
@@ -130,7 +132,11 @@ def growth_report(vals, pos, bench, ew, rate):
     dd = curves / curves.cummax() - 1
     # Trailing 12-month return. The first 12 months have no prior year to compare
     # against, so they are dropped rather than reported as zero.
-    rolling = (curves / curves.shift(12) - 1).dropna(how="all")
+    # Rolling returns over each window, annualised so the three are directly
+    # comparable. Over twelve months that is the plain return. The first n months
+    # have no prior window to measure against and are dropped, not shown as zero.
+    rolling = {n: ((curves / curves.shift(n)) ** (12 / n) - 1).dropna(how="all")
+               for n in ROLLING_WINDOWS}
     stats = pd.DataFrame({name: e.perf_stats(curves[name], rate) for name in curves})
     relative = pd.DataFrame({name: e.relative_stats(curves["Strategy"], curves[name])
                              for name in curves if name != "Strategy"})
@@ -138,11 +144,13 @@ def growth_report(vals, pos, bench, ew, rate):
     monthly = vals.assign(Return=vals.Value.pct_change(), Exposure=1-vals.Cash/vals.Value)
     monthly.index = monthly.index.astype(str)
     curves.index = dd.index = curves.index.astype(str)
-    rolling.index = rolling.index.astype(str)
+    for frame in rolling.values():
+        frame.index = frame.index.astype(str)
     return {
         "growth": records(curves.rename_axis("Month").reset_index()),
         "drawdown": records(dd.rename_axis("Month").reset_index()),
-        "rolling": records(rolling.rename_axis("Month").reset_index()),
+        **{f"rolling{n}": records(frame.rename_axis("Month").reset_index())
+           for n, frame in rolling.items()},
         "monthly": records(monthly.rename_axis("Month").reset_index()),
         "metrics": records(performance.reset_index()),
         "tradeMetrics": records(pd.Series(e.trade_stats(pos, vals), name="Value").rename_axis("Metric").reset_index()),
@@ -193,7 +201,7 @@ def run(body):
     if index not in INDEXES:
         raise ValueError("Select a supported universe.")
     p = {key: body.get("params", {}).get(key, value) for key, value in DEFAULTS.items()}
-    cost, rate = float(body.get("cost", .004)), float(body.get("rf", .065))
+    cost, rate = float(body.get("cost", .01)), float(body.get("rf", .065))
     latest = e.last_completed_month()
     present = body.get("mode") == "present"
     first = pd.Period(body["first"], "M")

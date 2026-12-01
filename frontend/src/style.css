@@ -301,3 +301,8 @@ table.held em{font:500 11.5px var(--mono);font-style:normal;color:var(--ink);fon
   .manual .rule,.manual .callout,.manual table{break-inside:avoid}
   .manual h2,.manual h3,.manual h4{break-after:avoid}
 }
+
+/* ---- rolling-window selector beside the chart tabs ---- */
+.chart-tabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.segmented.spans button{min-width:38px}
+.chart-panel .empty{margin:10px 0 0}

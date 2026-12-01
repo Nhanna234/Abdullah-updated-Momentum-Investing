@@ -14,7 +14,7 @@ import Manual, { printManual } from './manual.jsx'
 const INDEXES = ['Nifty 50', 'Nifty 100', 'Nifty LargeMidcap 250', 'Nifty Smallcap 250', 'Nifty 500',
   'Nifty Microcap 250', 'Nifty Total Market', 'Quality Stocks']
 const PARAMS = { lookback: 10, skip: 2, top_n: 10, threshold: 20, ema_span: 12, f1: true,
-  f2: true, max_ext: .7, f3: true, min_cr: .5, low_cr_action: 'pending', exit_ema: true,
+  f2: false, max_ext: .7, f3: true, min_cr: .5, low_cr_action: 'pending', exit_ema: true,
   exit_sl: false, sl_pct: .2, exit_ts: false, ts_pct: .25, capital: 1000000, cash_ret: 0 }
 const VIEWS = { backtest: 'Backtest', present: 'Present holdings', rules: 'Rules' }
 const HERO = {
@@ -35,9 +35,10 @@ const DEMO = {
   drawdown: DEMO_GROWTH.map((r, i) => ({ Month: r.Month, ...Object.fromEntries(
     Object.keys(PALETTE).filter(key => key in r).map(key => [key, r[key] / Math.max(...DEMO_GROWTH.slice(0, i + 1).map(p => p[key])) - 1]),
   ) })),
-  rolling: DEMO_GROWTH.slice(12).map((r, i) => ({ Month: r.Month, ...Object.fromEntries(
-    Object.keys(PALETTE).filter(key => key in r).map(key => [key, r[key] / DEMO_GROWTH[i][key] - 1]),
-  ) })),
+  ...Object.fromEntries([12, 24, 36].map(n => ['rolling' + n, DEMO_GROWTH.slice(n).map((r, i) => ({
+    Month: r.Month, ...Object.fromEntries(Object.keys(PALETTE).filter(key => key in r)
+      .map(key => [key, (r[key] / DEMO_GROWTH[i][key]) ** (12 / n) - 1])),
+  }))])),
   metrics: [{ Metric: 'Total return', Strategy: .78, 'Nifty 50': .31, 'Nifty 500': .39 },
     { Metric: 'CAGR', Strategy: .3702, 'Nifty 50': .1587, 'Nifty 500': .1967 },
     { Metric: 'Max drawdown', Strategy: -.0394, 'Nifty 50': -.0248, 'Nifty 500': -.0261 }],
@@ -116,23 +117,34 @@ function Panel({ title, hint, children }) {
   return <section className="panel"><div className="panel-head"><div><h2>{title}</h2>{hint && <p>{hint}</p>}</div></div>{children}</section>
 }
 
-const CHART_TABS = { growth: 'Growth', drawdown: 'Drawdown', rolling: 'Rolling 12M' }
-const CHART_TITLES = { growth: 'Growth of ₹100', drawdown: 'Drawdown', rolling: 'Rolling 12-month return' }
-const CHART_HINTS = {
-  growth: 'Month-end portfolio performance and benchmarks',
-  drawdown: 'Decline from each series own running peak',
-  rolling: 'Return over the trailing twelve months, so every point is one full year of holding',
-}
+const CHART_TABS = { growth: 'Growth', drawdown: 'Drawdown', rolling: 'Rolling' }
+const ROLLING_WINDOWS = [12, 24, 36]
+const WORDS = { 12: 'twelve', 24: 'twenty-four', 36: 'thirty-six' }
 
 function PerformanceChart({ report, demo }) {
   const [kind, setKind] = useState('growth')
+  const [span, setSpan] = useState(12)
   const [hidden, setHidden] = useState([])
-  const rows = report[kind] || []
+  const rolling = kind === 'rolling'
+  const rows = (rolling ? report['rolling' + span] : report[kind]) || []
   const keys = Object.keys(PALETTE).filter(key => key in (rows[0] || {}))
   const money = kind === 'growth'
+  const title = rolling ? `Rolling ${span}-month return` : kind === 'growth' ? 'Growth of ₹100' : 'Drawdown'
+  const hint = rolling
+    ? (span === 12
+      ? 'Return over the trailing twelve months, so every point is one full year of holding'
+      : `Return over the trailing ${WORDS[span]} months, annualised, so every point is what ${span / 12} years of holding paid a year`)
+    : kind === 'growth' ? 'Month-end portfolio performance and benchmarks'
+      : 'Decline from each series own running peak'
   return <section className="panel chart-panel">
-    <div className="panel-head"><div><h2>{CHART_TITLES[kind]}</h2><p>{demo ? 'Illustrative data, run a backtest to see your results' : CHART_HINTS[kind]}</p></div>
-      <div className="segmented">{Object.entries(CHART_TABS).map(([key, text]) => <button type="button" key={key} className={kind === key ? 'active' : ''} onClick={() => setKind(key)}>{text}</button>)}</div></div>
+    <div className="panel-head"><div><h2>{title}</h2><p>{demo ? 'Illustrative data, run a backtest to see your results' : hint}</p></div>
+      <div className="chart-tabs">
+        {rolling && <div className="segmented spans">{ROLLING_WINDOWS.map(n => <button type="button" key={n}
+          className={span === n ? 'active' : ''} onClick={() => setSpan(n)}>{n}M</button>)}</div>}
+        <div className="segmented">{Object.entries(CHART_TABS).map(([key, text]) => <button type="button" key={key} className={kind === key ? 'active' : ''} onClick={() => setKind(key)}>{text}</button>)}</div>
+      </div></div>
+    {rolling && !rows.length && <div className="empty"><CalendarDays size={24}/><span>
+      Not enough history. A {span}-month rolling return needs more than {span} months of results.</span></div>}
     <div className="legend">{keys.map(key => <button type="button" key={key} aria-pressed={!hidden.includes(key)} className={hidden.includes(key) ? 'muted' : ''} onClick={() => setHidden(old => old.includes(key) ? old.filter(k => k !== key) : [...old, key])}><i style={{ background: PALETTE[key] }}/>{key}</button>)}</div>
     <div className="plot"><ResponsiveContainer width="100%" height="100%">
       <Chart data={rows} margin={{ left: -12, top: 14, right: 20, bottom: 4 }}>
@@ -140,7 +152,7 @@ function PerformanceChart({ report, demo }) {
         <XAxis dataKey="Month" tickFormatter={month} tickLine={false} axisLine={false} minTickGap={34} tick={{fill:'#636A6D',fontSize:11,fontFamily:'IBM Plex Mono'}} tickMargin={12}/>
         <YAxis tickFormatter={money ? v => '₹' + num(v, 0) : v => pct(v)} tickLine={false} axisLine={false} tick={{fill:'#636A6D',fontSize:11,fontFamily:'IBM Plex Mono'}} width={64} domain={kind === 'drawdown' ? ['auto', 0] : ['auto','auto']}/>
         <Tooltip labelFormatter={month} formatter={value => money ? '₹' + num(value) : pct(value, true)} contentStyle={{border:'1px solid #D3D6CF',borderRadius:3,fontFamily:'IBM Plex Mono',fontSize:12}}/>
-        {kind === 'rolling' && <ReferenceLine y={0} stroke="#16191B" strokeWidth={1}/>}
+        {rolling && <ReferenceLine y={0} stroke="#16191B" strokeWidth={1}/>}
         {keys.filter(key => !hidden.includes(key)).map(key => <Line key={key} type="linear" dataKey={key} stroke={PALETTE[key]} strokeWidth={key === 'Strategy' ? 3 : 2} dot={false} activeDot={{r:4}} isAnimationActive={false}/>)}
       </Chart>
     </ResponsiveContainer></div>
@@ -357,7 +369,7 @@ function App() {
   const [config, setConfig] = useState({ indices: INDEXES, latest: '2026-10' })
   const [mode, setMode] = useState('present')
   const [draft, setDraft] = useState({ index: 'Nifty Total Market', first: '2025-01', last: '2026-10',
-    cost: .4, rf: 6.5, ...loadFilters() })
+    cost: 1, rf: 6.5, ...loadFilters() })
   const [params, setParams] = useState(PARAMS)
   const [settings, setSettings] = useState(false)
   const [mobileNav, setMobileNav] = useState(false)
