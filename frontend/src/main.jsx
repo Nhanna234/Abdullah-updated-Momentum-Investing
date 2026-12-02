@@ -43,7 +43,7 @@ const DEMO = {
     { Metric: 'CAGR', Strategy: .3702, 'Nifty 50': .1587, 'Nifty 500': .1967 },
     { Metric: 'Max drawdown', Strategy: -.0394, 'Nifty 50': -.0248, 'Nifty 500': -.0261 }],
 }
-const pct = (n, signed = false) => Number.isFinite(n) ? (signed && n > 0 ? '+' : '') + (n * 100).toFixed(1) + '%' : '—'
+const pct = (n, signed = false, digits = 1) => Number.isFinite(n) ? (signed && n > 0 ? '+' : '') + (n * 100).toFixed(digits) + '%' : '—'
 const num = (n, digits = 2) => Number.isFinite(n) ? n.toLocaleString('en-IN', { maximumFractionDigits: digits }) : '—'
 const inr = n => Number.isFinite(n) ? '₹' + num(n, 0) : '—'
 const month = value => value ? new Date(value + '-01T00:00:00Z').toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—'
@@ -199,7 +199,13 @@ function Settings({ open, close, draft, update, params, setParams, config }) {
       {toggle('exit_sl','Use stop-loss')}{toggle('exit_ts','Use trailing stop')}{number('sl_pct','Stop-loss (decimal)',.05,.5,.05)}{number('ts_pct','Trailing stop (decimal)',.05,.6,.05)}
     </div>
     <h3>Portfolio & costs</h3><div className="setting-grid">{number('capital','Starting capital (₹)',10000,1e9)}
-      <Field label="Trading cost per side (%)"><input type="number" value={draft.cost} min="0" max="2" step=".05" onChange={e => update({ cost: +e.target.value })}/></Field>
+      <Field label="Slippage per side (%)"><input type="number" value={draft.cost} min="0" max="2" step=".05" onChange={e => update({ cost: +e.target.value })}/></Field>
+      <Field label="Broker charges" wide>
+        <label className="check"><input type="checkbox" checked={draft.charges !== false}
+          onChange={e => update({ charges: e.target.checked })}/>
+          Apply {config.broker || 'Zerodha equity delivery'} charges{config.brokerRates &&
+          ` — ${pct(config.brokerRates.buy, false, 3)} to buy, ${pct(config.brokerRates.sell, false, 3)} plus ₹${config.brokerRates.dp.toFixed(2)} to sell`}
+        </label></Field>
       <Field label="Risk-free rate (% p.a.)"><input type="number" min="0" max="12" step=".25" value={draft.rf} onChange={e => update({ rf: +e.target.value })}/></Field>
       <Field label="Idle cash return (% p.a.)"><input type="number" min="0" max="12" step=".5" value={params.cash_ret * 100} onChange={e => setParams({...params,cash_ret:+e.target.value/100})}/></Field>
       <label className="check wide"><input type="checkbox" checked={!!draft.adjusted} onChange={e => update({ adjusted: e.target.checked })}/>Use dividend-adjusted prices</label>
@@ -410,6 +416,7 @@ function App() {
     try {
       saveFilters(draft)
       const inputs = { ...draft, mode, params, cost: draft.cost / 100, rf: draft.rf / 100,
+        charges: draft.charges !== false,
         exclude_lenders: !!draft.excludeLenders, exclude_financials: !!draft.excludeFinancials,
         omit: draft.omit || '', keep: draft.keep || '' }
       const data = await request('run', inputs)

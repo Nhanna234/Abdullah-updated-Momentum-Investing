@@ -260,7 +260,10 @@ def rank_month(M: dict, t, universe: list[str]):
     sc = M["score"].loc[t, uni].dropna().sort_values(ascending=False)
     return sc, pd.Series(np.arange(1, len(sc) + 1), index=sc.index)
 
-def evaluate_candidates(M, t, sc, held, open_slots, P) -> list[dict]:
+def evaluate_candidates(M, t, sc, held, open_slots, P, per_slot=None, buy_c=0.0) -> list[dict]:
+    """`per_slot` is the cash set aside per position; a candidate whose single share
+    costs more than that is skipped and the slot passes to the next name, the same
+    way a failed filter does."""
     decisions, filled = [], 0
     for r, s in enumerate(sc.index[:P["threshold"]], start=1):
         if s in held:
@@ -275,6 +278,9 @@ def evaluate_candidates(M, t, sc, held, open_slots, P) -> list[dict]:
             row["Decision"] = "SKIP F1: close <= EMA"
         elif P["f2"] and e > P["max_ext"]:
             row["Decision"] = f"SKIP F2: extended {e:.0%} > {P['max_ext']:.0%}"
+        elif per_slot is not None and pd.notna(c) and c * (1 + buy_c) > per_slot:
+            row["Decision"] = (f"SKIP: one share at {c:,.2f} costs more "
+                               f"than the {per_slot:,.0f} slot")
         elif not P["f3"] or pd.isna(crv) or crv >= P["min_cr"]:
             row["Decision"] = "BUY at close"
             filled += 1
@@ -300,8 +306,53 @@ def exit_reason(M, t, s, rank, hold_zone, P, h: dict | None = None) -> str:
             reasons.append(f"trailing stop {P['ts_pct']:.0%}")
     return "; ".join(reasons)
 
-def run_strategy(D, M, universe_at, months, P, cost, trade_last=False):
-    """months[0] = first rebalance (portfolio formed at its close)."""
+# Zerodha equity delivery, as published for FY2026-27. Rates are fractions of turnover
+# except dp, which is a flat rupee charge per scrip on the sell side.
+#   - brokerage is nil on delivery
+#   - GST applies to brokerage, exchange and SEBI charges, never to STT or stamp duty
+#   - stamp duty is charged on purchases only
+#   - the NSE cash transaction charge is the rate effective 1 March 2026
+BROKER = {"name": "Zerodha equity delivery", "brokerage": 0.0, "stt": .001,
+          "exchange": .0000307, "sebi": .000001, "gst": .18, "stamp": .00015, "dp": 13.0}
+
+
+def buy_rate(B=BROKER) -> float:
+    """Charges on a purchase as a fraction of turnover. Entirely proportional."""
+    taxed = B["brokerage"] + B["exchange"] + B["sebi"]
+    return B["stt"] + B["stamp"] + taxed * (1 + B["gst"])
+
+
+def sell_rate(B=BROKER) -> float:
+    """Proportional part of the charges on a sale. The DP fee is flat and sits outside."""
+    taxed = B["brokerage"] + B["exchange"] + B["sebi"]
+    return B["stt"] + taxed * (1 + B["gst"])
+
+
+def sell_flat(B=BROKER) -> float:
+    """Depository charge per scrip sold, GST included."""
+    return B["dp"] * (1 + B["gst"])
+
+
+def buy_lot(allocation: float, price: float, rate: float) -> tuple[int, float]:
+    """Whole shares affordable out of `allocation`, and what they cost all in.
+
+    Shares are indivisible, so the quantity is rounded down and the remainder stays
+    in cash. `rate` already carries the broker's charges plus any slippage, so the
+    total spend can never exceed the money set aside for the position."""
+    if not (price > 0) or not (allocation > 0):
+        return 0, 0.0
+    qty = int(allocation // (price * (1 + rate)))
+    return qty, qty * price * (1 + rate)
+
+
+def run_strategy(D, M, universe_at, months, P, cost, trade_last=False, charges=True):
+    """months[0] = first rebalance (portfolio formed at its close).
+
+    `cost` is slippage per side, a fraction. `charges` adds the broker's statutory
+    costs on top; turn it off to model cost as a flat percentage alone."""
+    buy_c = (buy_rate() if charges else 0.0) + cost
+    sell_c = (sell_rate() if charges else 0.0) + cost
+    sell_fee = sell_flat() if charges else 0.0
     Cf = M["Cf"]
     cash_r = (1 + P["cash_ret"]) ** (1 / 12) - 1
     cash, reserved = float(P["capital"]), 0.0
@@ -324,12 +375,20 @@ def run_strategy(D, M, universe_at, months, P, cost, trade_last=False):
                     op = D["Open"].loc[day, s]
                     gap = pd.notna(op) and op > p["Trigger"]
                     fill = op if gap else p["Trigger"]
-                    holdings[s] = {"qty": p["Alloc"] * (1 - cost) / fill, "pos": len(positions),
-                                   "entry": fill, "peak": fill, "mark": fill}
-                    positions.append({**p["info"], "Entry date": day, "Entry price": fill,
-                                      "Entry type": "buy-stop (gap open)" if gap else "buy-stop",
-                                      "Invested": p["Alloc"]})
-                    bought += p["Alloc"]
+                    qty, spend = buy_lot(p["Alloc"], fill, buy_c)
+                    if qty:
+                        holdings[s] = {"qty": qty, "pos": len(positions),
+                                       "entry": fill, "peak": fill, "mark": fill}
+                        positions.append({**p["info"], "Entry date": day, "Entry price": fill,
+                                          "Entry type": "buy-stop (gap open)" if gap else "buy-stop",
+                                          "Qty": qty, "Invested": spend})
+                        bought += spend
+                        cash += p["Alloc"] - spend        # the rounding remainder
+                    else:
+                        cash += p["Alloc"]
+                        decisions_log.append({"Month": str(t), "Symbol": s, "Rank": p["info"]["Signal rank"],
+                                              "Decision": f"SKIP: one share at {fill:,.2f} costs more "
+                                                          f"than the {p['Alloc']:,.0f} slot"})
                 else:
                     cash += p["Alloc"]
                     decisions_log.append({"Month": str(t), "Symbol": s, "Rank": p["info"]["Signal rank"],
@@ -368,24 +427,28 @@ def run_strategy(D, M, universe_at, months, P, cost, trade_last=False):
             if why:
                 h = holdings.pop(s)
                 gross = h["qty"] * px[s]
-                cash += gross * (1 - cost)
+                cash += max(0.0, gross * (1 - sell_c) - sell_fee)
                 positions[h["pos"]].update({"Exit month": str(t), "Exit date": t.to_timestamp(how="end").normalize(),
                                             "Exit price": px[s], "Exit reason": why})
         open_slots = P["top_n"] - len(holdings)       # entries
         if open_slots > 0:
             per_slot = cash / open_slots
-            for d in evaluate_candidates(M, t, sc, set(holdings), open_slots, P):
+            for d in evaluate_candidates(M, t, sc, set(holdings), open_slots, P, per_slot, buy_c):
                 decisions_log.append({"Month": str(t), **d})
                 s = d["Symbol"]
                 info = {"Signal month": str(t), "Symbol": s, "Signal rank": d["Rank"],
                         "Signal ext": d["Extension"], "Signal CR": d["CR"]}
                 if d["Decision"] == "BUY at close":
-                    cash -= per_slot
-                    holdings[s] = {"qty": per_slot * (1 - cost) / px[s], "pos": len(positions),
+                    qty, spend = buy_lot(per_slot, px[s], buy_c)
+                    if not qty:
+                        continue
+                    cash -= spend
+                    holdings[s] = {"qty": qty, "pos": len(positions),
                                    "entry": px[s], "peak": px[s], "mark": px[s]}
                     positions.append({**info, "Entry date": t.to_timestamp(how="end").normalize(),
-                                      "Entry price": px[s], "Entry type": "close", "Invested": per_slot})
-                    bought += per_slot
+                                      "Entry price": px[s], "Entry type": "close",
+                                      "Qty": qty, "Invested": spend})
+                    bought += spend
                 elif d["Decision"].startswith("BUY-STOP"):
                     cash -= per_slot
                     reserved += per_slot

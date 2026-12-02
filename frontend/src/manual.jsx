@@ -239,13 +239,20 @@ export default function Manual({ params, draft }) {
         stock that doubles becomes a larger share of the portfolio and stays that way until it is sold.</Rule>
       <Rule id="A3" name="Reserved cash">Cash behind a pending buy-stop is set aside and cannot be spent on
         another stock. It returns to the pool only if the order expires.</Rule>
-      <Rule id="A4" name="Costs">A flat <span className="setting">{draft.cost}%</span> is charged on every buy and
-        every sell, covering brokerage, STT and slippage. Backtests are shown both gross and net; the Net view is
-        the honest one. Taxes are not modelled.</Rule>
+      <Rule id="A4" name="Costs" on={draft.charges !== false}>Zerodha's equity delivery charges are computed on
+        every trade: nil brokerage, STT 0.1% each side, NSE transaction 0.00307%, SEBI 0.0001%, GST 18% on those
+        three, stamp duty 0.015% on purchases, and a flat ₹15.34 depository charge per scrip sold. That is
+        0.119% to buy and 0.104% plus ₹15.34 to sell, about 0.24% on a round trip of ₹1 lakh. On top of this,
+        slippage of <span className="setting">{draft.cost}%</span> a side is charged to stand for the gap between
+        the month-end close and the price you actually get. Backtests are shown both gross and net; Gross is free
+        of both, Net carries both. Capital gains tax is not modelled.</Rule>
       <Rule id="A5" name="Idle cash">Uninvested cash earns
         {' '}<span className="setting">{(params.cash_ret * 100).toFixed(2)}% a year</span>, applied monthly.</Rule>
-      <Rule id="A6" name="Portfolio value">Cash plus reserved cash plus the market value of every holding.
-        Quantities are fractional, so no rounding to whole shares is applied.</Rule>
+      <Rule id="A6" name="Whole shares only">Quantity is the largest whole number of shares whose cost including
+        charges fits inside the slot, so the total spent can never exceed the cash set aside. The remainder stays
+        in cash. A share priced above the whole slot cannot be bought at all, and the slot passes to the next
+        candidate.</Rule>
+      <Rule id="A7" name="Portfolio value">Cash plus reserved cash plus the market value of every holding.</Rule>
     </Section>
 
     <Section title="7. The two views" hint="What Present holdings and Backtest each do">

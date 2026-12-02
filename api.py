@@ -202,6 +202,7 @@ def run(body):
         raise ValueError("Select a supported universe.")
     p = {key: body.get("params", {}).get(key, value) for key, value in DEFAULTS.items()}
     cost, rate = float(body.get("cost", .01)), float(body.get("rf", .065))
+    charges = bool(body.get("charges", True))
     latest = e.last_completed_month()
     present = body.get("mode") == "present"
     first = pd.Period(body["first"], "M")
@@ -221,11 +222,12 @@ def run(body):
     D = e.load_ohlc(tuple(sorted(symbols)), start, end, bool(body.get("adjusted")))
     M = e.build_monthly(D, p)
     if present:
-        vals, pos, dec, state = e.run_strategy(D, M, universe, months, p, cost, trade_last=True)
+        vals, pos, dec, state = e.run_strategy(D, M, universe, months, p, cost,
+                                               trade_last=True, charges=charges)
         return {"index": index, "notices": notices, "lenders": lenders, **present_report(
             D, M, vals, pos, dec, state, months[-1], universe(months[-1]), const, cost)}
-    gross, gross_pos, decisions, _ = e.run_strategy(D, M, universe, months, p, 0.0)
-    net, net_pos, _, net_state = e.run_strategy(D, M, universe, months, p, cost)
+    gross, gross_pos, decisions, _ = e.run_strategy(D, M, universe, months, p, 0.0, charges=False)
+    net, net_pos, _, net_state = e.run_strategy(D, M, universe, months, p, cost, charges=charges)
     benchmark, sources = e.load_benchmarks(start, end)
     ew = e.ew_universe_returns(M, universe, months)
     industry = dict(zip(const["Symbol"], const["Industry"])) if "Industry" in const else {}
@@ -254,7 +256,8 @@ def export_report(body):
 
 def dashboard_config():
     return {"indices": INDEXES, "latest": str(e.last_completed_month()),
-            "logicVersion": e.LOGIC_VERSION,
+            "logicVersion": e.LOGIC_VERSION, "broker": e.BROKER["name"],
+            "brokerRates": {"buy": e.buy_rate(), "sell": e.sell_rate(), "dp": e.sell_flat()},
             "params": DEFAULTS, "filters": FILTERS,
             "lendingLabels": list(lf.LENDING_LABELS)}
 
