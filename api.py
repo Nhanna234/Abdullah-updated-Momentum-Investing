@@ -158,8 +158,9 @@ def growth_report(vals, pos, bench, ew, rate):
     }
 
 
-def present_report(D, M, vals, pos, decisions, state, t, universe, const, cost):
+def present_report(D, M, vals, pos, decisions, state, t, universe, const, cost, charges=True):
     cmp = D["Close"].ffill().iloc[-1]
+    buy_c = (e.buy_rate() if charges else 0.0) + cost
     days = D["Close"].index[D["Close"].index.to_period("M") == t + 1]
     names = const.set_index("Symbol")["Company Name"].to_dict()
     cash = vals["Cash"].iloc[-1]
@@ -169,13 +170,18 @@ def present_report(D, M, vals, pos, decisions, state, t, universe, const, cost):
         highs = D["High"].loc[days, s]
         hits = highs[highs >= order["Trigger"]]
         if hits.empty:
-            pending.append({"Symbol": s, "Trigger": order["Trigger"], "Allocation": order["Alloc"]})
+            qty, spend = e.buy_lot(order["Alloc"], order["Trigger"], buy_c)
+            pending.append({"Symbol": s, "Company": names.get(s, ""), "Trigger": order["Trigger"],
+                            "Qty": qty, "Cost if filled": spend, "Allocation": order["Alloc"]})
             continue
         day = hits.index[0]
         op = D["Open"].loc[day, s]
         fill = op if pd.notna(op) and op > order["Trigger"] else order["Trigger"]
-        state["holdings"][s] = {"qty": order["Alloc"] * (1 - cost) / fill, "entry": fill}
-        cash -= order["Alloc"]
+        qty, spend = e.buy_lot(order["Alloc"], fill, buy_c)
+        if qty:
+            state["holdings"][s] = {"qty": qty, "entry": fill}
+            cash -= spend
+
     score, rank = e.rank_month(M, t, universe)
     holdings = []
     for s, h in state["holdings"].items():
@@ -183,8 +189,8 @@ def present_report(D, M, vals, pos, decisions, state, t, universe, const, cost):
         if pd.isna(px):
             px = M["Cf"].loc[t, s]
         holdings.append({"Symbol": s, "Company": names.get(s, ""), "Rank": rank.get(s),
-                         "Entry price": h["entry"], "CMP": px, "Return": px / h["entry"] - 1,
-                         "Value": px * h["qty"]})
+                         "Qty": int(h["qty"]), "Entry price": h["entry"], "CMP": px,
+                         "Return": px / h["entry"] - 1, "Value": px * h["qty"]})
     value = cash + sum(row["Value"] for row in holdings)
     for row in holdings:
         row["Weight"] = row["Value"] / value
@@ -225,7 +231,7 @@ def run(body):
         vals, pos, dec, state = e.run_strategy(D, M, universe, months, p, cost,
                                                trade_last=True, charges=charges)
         return {"index": index, "notices": notices, "lenders": lenders, **present_report(
-            D, M, vals, pos, dec, state, months[-1], universe(months[-1]), const, cost)}
+            D, M, vals, pos, dec, state, months[-1], universe(months[-1]), const, cost, charges)}
     gross, gross_pos, decisions, _ = e.run_strategy(D, M, universe, months, p, 0.0, charges=False)
     net, net_pos, _, net_state = e.run_strategy(D, M, universe, months, p, cost, charges=charges)
     benchmark, sources = e.load_benchmarks(start, end)
