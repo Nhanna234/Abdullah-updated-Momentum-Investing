@@ -247,13 +247,14 @@ def load_benchmarks(start: str, end: str) -> tuple[pd.DataFrame, dict]:
 
 def build_monthly(D: dict, P: dict) -> dict:
     C, H, L = _resample(D["Close"], "last"), _resample(D["High"], "max"), _resample(D["Low"], "min")
-    Cf = C.ffill()
+    O = _resample(D["Open"], "first")              # first trading day's open of each month
+    Cf, Of = C.ffill(), O.ffill()
     ema = Cf.ewm(span=P["ema_span"], adjust=False).mean()
     score = C.shift(P["skip"]) / C.shift(P["skip"] + P["lookback"]) - 1
     rng = H - L
     cr = ((C - L) / rng).where(rng > 0, 1.0)
-    return {"C": C, "Cf": Cf, "H": H, "L": L, "ema": ema, "score": score, "cr": cr,
-            "ext": Cf / ema - 1}
+    return {"C": C, "Cf": Cf, "O": O, "Of": Of, "H": H, "L": L, "ema": ema,
+            "score": score, "cr": cr, "ext": Cf / ema - 1}
 
 def rank_month(M: dict, t, universe: list[str]):
     uni = [s for s in universe if s in M["C"].columns]
@@ -282,7 +283,7 @@ def evaluate_candidates(M, t, sc, held, open_slots, P, per_slot=None, buy_c=0.0)
             row["Decision"] = (f"SKIP: one share at {c:,.2f} costs more "
                                f"than the {per_slot:,.0f} slot")
         elif not P["f3"] or pd.isna(crv) or crv >= P["min_cr"]:
-            row["Decision"] = "BUY at close"
+            row["Decision"] = "BUY at next open"
             filled += 1
         elif P["low_cr_action"] == "pending":
             row["Decision"] = f"BUY-STOP above {hi:,.2f} (CR {crv:.2f})"
@@ -345,15 +346,21 @@ def buy_lot(allocation: float, price: float, rate: float) -> tuple[int, float]:
     return qty, qty * price * (1 + rate)
 
 
-def run_strategy(D, M, universe_at, months, P, cost, trade_last=False, charges=True):
-    """months[0] = first rebalance (portfolio formed at its close).
+def run_strategy(D, M, universe_at, months, P, cost, plan_last=False, charges=True):
+    """Signals are read at a month's close; the orders they produce are filled at the
+    opening price of the month after, which is the earliest a real order could go in.
+
+    months[0] is the first signal month: it places no trades of its own, it only sets
+    up the book that months[1] opens with. Every month is then marked at its own close.
+    With `plan_last`, the orders implied by the final month's signal, which has no
+    execution month inside the window, are returned in state["plan"].
 
     `cost` is slippage per side, a fraction. `charges` adds the broker's statutory
     costs on top; turn it off to model cost as a flat percentage alone."""
     buy_c = (buy_rate() if charges else 0.0) + cost
     sell_c = (sell_rate() if charges else 0.0) + cost
     sell_fee = sell_flat() if charges else 0.0
-    Cf = M["Cf"]
+    Cf, Of = M["Cf"], M["Of"]
     cash_r = (1 + P["cash_ret"]) ** (1 / 12) - 1
     cash, reserved = float(P["capital"]), 0.0
     holdings, pending = {}, []
@@ -361,14 +368,62 @@ def run_strategy(D, M, universe_at, months, P, cost, trade_last=False, charges=T
     holds_log = []
     day_p = D["Close"].index.to_period("M")
 
+    def fill_price(prices, s, fallback_month):
+        """The month's opening price, or the signal month's close if the stock did
+        not trade that day, so a position can always be closed."""
+        px = prices.get(s) if prices is not None else None
+        return px if px is not None and pd.notna(px) and px > 0 else Cf.loc[fallback_month, s]
+
     for i, t in enumerate(months):
         bought = 0.0
+        days = D["Close"].index[day_p == t]
+        opened = days[0] if len(days) else t.to_timestamp(how="start").normalize()
+
         if i > 0:
             cash *= 1 + cash_r
-            days = D["Close"].index[day_p == t]
-            for p in pending:                         # buy-stops live during month t
+            sig = months[i - 1]                       # the month whose close decided this
+            opens = Of.loc[t] if t in Of.index else None
+
+            sc, rank = rank_month(M, sig, universe_at(sig))
+            hold_zone = set(sc.index[:P["threshold"]])
+            for s in list(holdings):                  # exits, decided at sig, filled at the open
+                why = exit_reason(M, sig, s, rank, hold_zone, P, holdings[s])
+                if why:
+                    h = holdings.pop(s)
+                    price = fill_price(opens, s, sig)
+                    gross = h["qty"] * price
+                    cash += max(0.0, gross * (1 - sell_c) - sell_fee)
+                    positions[h["pos"]].update({"Exit month": str(t), "Exit date": opened,
+                                                "Exit price": price, "Exit reason": why})
+
+            open_slots = P["top_n"] - len(holdings)   # entries, same open
+            if open_slots > 0:
+                per_slot = cash / open_slots
+                for d in evaluate_candidates(M, sig, sc, set(holdings), open_slots, P, per_slot, buy_c):
+                    decisions_log.append({"Month": str(sig), **d})
+                    s = d["Symbol"]
+                    info = {"Signal month": str(sig), "Symbol": s, "Signal rank": d["Rank"],
+                            "Signal ext": d["Extension"], "Signal CR": d["CR"]}
+                    if d["Decision"] == "BUY at next open":
+                        price = fill_price(opens, s, sig)
+                        qty, spend = buy_lot(per_slot, price, buy_c)
+                        if not qty:
+                            continue
+                        cash -= spend
+                        holdings[s] = {"qty": qty, "pos": len(positions),
+                                       "entry": price, "peak": price, "mark": price}
+                        positions.append({**info, "Entry date": opened, "Entry price": price,
+                                          "Entry type": "open", "Qty": qty, "Invested": spend})
+                        bought += spend
+                    elif d["Decision"].startswith("BUY-STOP"):
+                        cash -= per_slot
+                        reserved += per_slot
+                        pending.append({"Symbol": s, "Trigger": d["Month high"], "Alloc": per_slot,
+                                        "info": info})
+
+            for p in pending:                         # those buy-stops live through month t
                 s = p["Symbol"]
-                hi = D["High"].loc[days, s]
+                hi = D["High"].loc[days, s] if len(days) else pd.Series(dtype="float64")
                 hit = hi[hi >= p["Trigger"]]
                 if len(hit):
                     day = hit.index[0]
@@ -383,26 +438,23 @@ def run_strategy(D, M, universe_at, months, P, cost, trade_last=False, charges=T
                                           "Entry type": "buy-stop (gap open)" if gap else "buy-stop",
                                           "Qty": qty, "Invested": spend})
                         bought += spend
-                        cash += p["Alloc"] - spend        # the rounding remainder
+                        cash += p["Alloc"] - spend    # the rounding remainder
                     else:
                         cash += p["Alloc"]
-                        decisions_log.append({"Month": str(t), "Symbol": s, "Rank": p["info"]["Signal rank"],
+                        decisions_log.append({"Month": str(sig), "Symbol": s, "Rank": p["info"]["Signal rank"],
                                               "Decision": f"SKIP: one share at {fill:,.2f} costs more "
                                                           f"than the {p['Alloc']:,.0f} slot"})
                 else:
                     cash += p["Alloc"]
-                    decisions_log.append({"Month": str(t), "Symbol": s, "Rank": p["info"]["Signal rank"],
+                    decisions_log.append({"Month": str(sig), "Symbol": s, "Rank": p["info"]["Signal rank"],
                                           "Decision": f"EXPIRED: buy-stop {p['Trigger']:,.2f} not hit"})
                 reserved -= p["Alloc"]
             pending = []
 
-        px = Cf.loc[t]
+        px = Cf.loc[t]                                # mark the book at this month's close
         for s, h in holdings.items():
             h["peak"] = max(h["peak"], px[s])
 
-        # What was held THROUGH month t, snapshotted before this month's trades.
-        # "mark" is the position's price at the start of the month: last month's
-        # close, or the fill price for a buy-stop that filled during the month.
         marked = {s: h["qty"] * px[s] for s, h in holdings.items()}
         book = cash + reserved + sum(marked.values())
         for s, h in holdings.items():
@@ -414,49 +466,25 @@ def run_strategy(D, M, universe_at, months, P, cost, trade_last=False, charges=T
             })
             h["mark"] = px[s]
 
-        if i == len(months) - 1 and not trade_last:
-            values.append((t, cash + reserved + sum(h["qty"] * px[s] for s, h in holdings.items()),
-                           cash + reserved, len(holdings)))
-            buys_value.append(bought)
-            break
-
-        sc, rank = rank_month(M, t, universe_at(t))
-        hold_zone = set(sc.index[:P["threshold"]])
-        for s in list(holdings):                      # exits
-            why = exit_reason(M, t, s, rank, hold_zone, P, holdings[s])
-            if why:
-                h = holdings.pop(s)
-                gross = h["qty"] * px[s]
-                cash += max(0.0, gross * (1 - sell_c) - sell_fee)
-                positions[h["pos"]].update({"Exit month": str(t), "Exit date": t.to_timestamp(how="end").normalize(),
-                                            "Exit price": px[s], "Exit reason": why})
-        open_slots = P["top_n"] - len(holdings)       # entries
-        if open_slots > 0:
-            per_slot = cash / open_slots
-            for d in evaluate_candidates(M, t, sc, set(holdings), open_slots, P, per_slot, buy_c):
-                decisions_log.append({"Month": str(t), **d})
-                s = d["Symbol"]
-                info = {"Signal month": str(t), "Symbol": s, "Signal rank": d["Rank"],
-                        "Signal ext": d["Extension"], "Signal CR": d["CR"]}
-                if d["Decision"] == "BUY at close":
-                    qty, spend = buy_lot(per_slot, px[s], buy_c)
-                    if not qty:
-                        continue
-                    cash -= spend
-                    holdings[s] = {"qty": qty, "pos": len(positions),
-                                   "entry": px[s], "peak": px[s], "mark": px[s]}
-                    positions.append({**info, "Entry date": t.to_timestamp(how="end").normalize(),
-                                      "Entry price": px[s], "Entry type": "close",
-                                      "Qty": qty, "Invested": spend})
-                    bought += spend
-                elif d["Decision"].startswith("BUY-STOP"):
-                    cash -= per_slot
-                    reserved += per_slot
-                    pending.append({"Symbol": s, "Trigger": d["Month high"], "Alloc": per_slot,
-                                    "info": info})
-        values.append((t, cash + reserved + sum(h["qty"] * px[s] for s, h in holdings.items()),
-                       cash + reserved, len(holdings)))
+        values.append((t, book, cash + reserved, len(holdings)))
         buys_value.append(bought)
+
+    plan = None
+    if plan_last and len(months):
+        sig = months[-1]                              # its orders go in at the next open
+        sc, rank = rank_month(M, sig, universe_at(sig))
+        hold_zone = set(sc.index[:P["threshold"]])
+        exits = [{"Symbol": s, "Reason": why} for s in list(holdings)
+                 if (why := exit_reason(M, sig, s, rank, hold_zone, P, holdings[s]))]
+        keep = {s for s in holdings if s not in {x["Symbol"] for x in exits}}
+        freed = sum(max(0.0, holdings[s]["qty"] * Cf.loc[sig, s] * (1 - sell_c) - sell_fee)
+                    for s in {x["Symbol"] for x in exits})
+        open_slots = P["top_n"] - len(keep)
+        orders = []
+        if open_slots > 0:
+            per_slot = (cash + freed) / open_slots
+            orders = evaluate_candidates(M, sig, sc, keep, open_slots, P, per_slot, buy_c)
+        plan = {"signal": str(sig), "exits": exits, "orders": orders}
 
     last = months[-1]
     for s, h in holdings.items():
@@ -469,7 +497,8 @@ def run_strategy(D, M, universe_at, months, P, cost, trade_last=False, charges=T
         pos["Months held"] = ((pd.to_datetime(pos["Exit date"]) - pd.to_datetime(pos["Entry date"])).dt.days / 30.44).round(1)
     vals = pd.DataFrame(values, columns=["Month", "Value", "Cash", "Holdings"]).set_index("Month")
     vals["Bought"] = buys_value
-    state = {"holdings": holdings, "pending": pending, "holds_log": holds_log}
+    state = {"holdings": holdings, "pending": pending, "holds_log": holds_log,
+             "plan": plan}
     return vals, pos, pd.DataFrame(decisions_log), state
 
 def ew_universe_returns(M, universe_at, months) -> pd.Series:

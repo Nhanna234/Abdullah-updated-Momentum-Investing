@@ -228,10 +228,18 @@ def run(body):
     D = e.load_ohlc(tuple(sorted(symbols)), start, end, bool(body.get("adjusted")))
     M = e.build_monthly(D, p)
     if present:
+        # The latest signal fills at the opening price of the month after it. Once that
+        # month has begun, run it through so the holdings shown are the live ones;
+        # before it begins there is nothing to fill yet, so return the orders instead.
+        signal = months[-1]
+        begun = (D["Close"].index.to_period("M") == signal + 1).any()
+        if begun:
+            months = months + [signal + 1]
         vals, pos, dec, state = e.run_strategy(D, M, universe, months, p, cost,
-                                               trade_last=True, charges=charges)
-        return {"index": index, "notices": notices, "lenders": lenders, **present_report(
-            D, M, vals, pos, dec, state, months[-1], universe(months[-1]), const, cost, charges)}
+                                               plan_last=not begun, charges=charges)
+        return {"index": index, "notices": notices, "lenders": lenders,
+                "plan": state.get("plan"), **present_report(
+                    D, M, vals, pos, dec, state, signal, universe(signal), const, cost, charges)}
     gross, gross_pos, decisions, _ = e.run_strategy(D, M, universe, months, p, 0.0, charges=False)
     net, net_pos, _, net_state = e.run_strategy(D, M, universe, months, p, cost, charges=charges)
     benchmark, sources = e.load_benchmarks(start, end)

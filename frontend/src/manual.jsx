@@ -192,8 +192,12 @@ export default function Manual({ params, draft }) {
         CR of the signal month must be at least <span className="setting">{params.min_cr}</span>. A weak close
         means the month ended on selling, so the screener does not pay up for it at that price.
       </Rule>
-      <Rule id="E2" name="Buy at the close">A candidate that passes every active filter is bought at the
-        month-end close and takes one slot.</Rule>
+      <Rule id="E2" name="Buy at the next month's open">The signal is read at the month-end close, but the
+        order can only reach the market when it next opens. A candidate that passes every active filter is
+        therefore bought at the <strong>opening price of the following month</strong>, and takes one slot from
+        that moment. Sells work the same way, so the proceeds of an exit fund the entries on the same morning.
+        The gap between the close that produced the signal and the open that fills it is real risk, and it is
+        the strategy's, not an artefact of the backtest.</Rule>
       <Rule id="E3" name="Weak close: wait for confirmation">
         {params.low_cr_action === 'pending'
           ? 'If CR is below the minimum, no purchase is made at the close. Instead a buy-stop is placed at the high of the signal month, valid for the next month only. The slot and its cash are reserved immediately, so no other stock can take them.'
@@ -211,6 +215,9 @@ export default function Manual({ params, draft }) {
     <Section title="5. Exit rules" hint="When a holding is sold">
       <p>At each month-end every holding is checked against the rules below. If any one is true, the stock is
         sold at that month's close. All reasons that apply are recorded in the trade log.</p>
+      <Rule id="X0" name="Where an exit fills">Every exit below is decided at a month-end close and filled at
+        the <strong>opening price of the next month</strong>, on the same morning as that month's purchases.
+        Nothing is sold intra-month.</Rule>
       <Rule id="X1" name="Rank exit" on={true}>Sold when the stock falls outside the hold zone (rank worse than
         {' '}{params.threshold}), or can no longer be ranked at all, which includes leaving the universe or being
         newly excluded.</Rule>
@@ -244,7 +251,7 @@ export default function Manual({ params, draft }) {
         three, stamp duty 0.015% on purchases, and a flat ₹15.34 depository charge per scrip sold. That is
         0.119% to buy and 0.104% plus ₹15.34 to sell, about 0.24% on a round trip of ₹1 lakh. On top of this,
         slippage of <span className="setting">{draft.cost}%</span> a side is charged to stand for the gap between
-        the month-end close and the price you actually get. Backtests are shown both gross and net; Gross is free
+        the opening print and the price you actually get. Backtests are shown both gross and net; Gross is free
         of both, Net carries both. Capital gains tax is not modelled.</Rule>
       <Rule id="A5" name="Idle cash">Uninvested cash earns
         {' '}<span className="setting">{(params.cash_ret * 100).toFixed(2)}% a year</span>, applied monthly.</Rule>
