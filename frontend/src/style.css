@@ -306,3 +306,10 @@ table.held em{font:500 11.5px var(--mono);font-style:normal;color:var(--ink);fon
 .chart-tabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .segmented.spans button{min-width:38px}
 .chart-panel .empty{margin:10px 0 0}
+
+/* ---- quarterly grid: the monthly calendar, four columns wide ---- */
+.calendar.quarters thead th small{display:block;font:400 9px var(--sans);color:var(--ink-soft);margin-top:1px}
+.calendar.quarters .cell{display:block;padding:7px 2px;border:1px solid transparent;border-radius:2px;
+  font:500 11.5px var(--mono);color:var(--ink);font-variant-numeric:tabular-nums}
+.calendar.quarters .cell em{font-style:normal;color:var(--ink-soft);margin-left:1px}
+.calendar .part,.calendar-note em.part{font-style:normal;color:var(--ink-soft)}

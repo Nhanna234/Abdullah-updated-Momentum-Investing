@@ -350,6 +350,46 @@ function MonthHoldings({ month: key, rows, slots, months, onPick }) {
   </section>
 }
 
+const QUARTERS = [['Q1', 'Jan-Mar'], ['Q2', 'Apr-Jun'], ['Q3', 'Jul-Sep'], ['Q4', 'Oct-Dec']]
+
+function QuarterlyGrid({ rows, benchmark }) {
+  const byMonth = Object.fromEntries(rows.map(r => [r.Month, r]))
+  const years = [...new Set(rows.map(r => r.Month.slice(0, 4)))]
+  // Scale the tint against the largest quarter on screen, not the largest month,
+  // so a quarter is not read as four times as extreme as it is.
+  const quarters = years.flatMap(year => QUARTERS.map((_, q) => {
+    const present = [0, 1, 2, 3].map(m => byMonth[`${year}-${String(q * 3 + m + 1).padStart(2, '0')}`]).filter(Boolean)
+    return present.length ? Math.abs(compound(present.map(r => r.Strategy))) : 0
+  }))
+  const peak = Math.max(...quarters, 0.01)
+  return <div className="calendar quarters">
+    <table>
+      <thead><tr><th>Year</th>
+        {QUARTERS.map(([q, span]) => <th key={q} className="num">{q}<small>{span}</small></th>)}
+        <th className="num">Year</th><th className="num">{benchmark}</th></tr></thead>
+      <tbody>{years.map(year => {
+        const all = []
+        const cells = QUARTERS.map(([q], i) => {
+          const present = [0, 1, 2].map(m => byMonth[`${year}-${String(i * 3 + m + 1).padStart(2, '0')}`]).filter(Boolean)
+          if (!present.length) return <td key={q} className="num blank"/>
+          all.push(...present)
+          const value = compound(present.map(r => r.Strategy))
+          return <td key={q} className="num">
+            <span className="cell" style={tint(value, peak)}>
+              {(value * 100).toFixed(1)}{present.length < 3 && <em>*</em>}
+            </span></td>
+        })
+        return <tr key={year}><th>{year}</th>{cells}
+          <td className="num"><strong className={compound(all.map(r => r.Strategy)) >= 0 ? 'up' : 'down'}>
+            {pct(compound(all.map(r => r.Strategy)), true)}</strong></td>
+          <td className="num bench">{pct(compound(all.map(r => r[benchmark])), true)}</td></tr>
+      })}</tbody>
+    </table>
+    <p className="calendar-note">Calendar quarters, compounded from the months above. A quarter marked{' '}
+      <em className="part">*</em> is incomplete.</p>
+  </div>
+}
+
 function MonthlyResults({ report, held, slots }) {
   const rows = useMemo(() => monthlyReturns(report.growth || []), [report])
   const months = rows.map(r => r.Month)
@@ -364,6 +404,11 @@ function MonthlyResults({ report, held, slots }) {
         <div className="panel-head"><div><h2>Monthly returns</h2>
           <p>Every month of the backtest, with the calendar-year total beside it.</p></div></div>
         <MonthlyGrid rows={rows} benchmark={benchmark} picked={current} onPick={setPicked}/>
+      </section>
+      <section className="panel">
+        <div className="panel-head"><div><h2>Quarterly returns</h2>
+          <p>The same months grouped into calendar quarters</p></div></div>
+        <QuarterlyGrid rows={rows} benchmark={benchmark}/>
       </section>
       <details className="panel details"><summary>Monthly values</summary><Table rows={report.monthly}/></details>
     </div>
