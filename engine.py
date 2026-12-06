@@ -13,7 +13,7 @@ import streamlit as st
 import yfinance as yf
 
 
-LOGIC_VERSION = "1.4.0"
+LOGIC_VERSION = "1.4.1"
 
 # Used only by streamlit_legacy.py. The React app classifies lenders with lender_filter
 # instead, so it needs no rescue list.
@@ -346,7 +346,8 @@ def buy_lot(allocation: float, price: float, rate: float) -> tuple[int, float]:
     return qty, qty * price * (1 + rate)
 
 
-def run_strategy(D, M, universe_at, months, P, cost, plan_last=False, charges=True):
+def run_strategy(D, M, universe_at, months, P, cost, plan_last=False, charges=True,
+                 live_last=False):
     """Signals are read at a month's close; the orders they produce are filled at the
     opening price of the month after, which is the earliest a real order could go in.
 
@@ -354,6 +355,10 @@ def run_strategy(D, M, universe_at, months, P, cost, plan_last=False, charges=Tr
     up the book that months[1] opens with. Every month is then marked at its own close.
     With `plan_last`, the orders implied by the final month's signal, which has no
     execution month inside the window, are returned in state["plan"].
+
+    `live_last` says the final month is still running, so its buy-stops have not had
+    their full month to trigger: they are left in state["pending"] with their cash
+    still reserved, instead of being expired against the few days traded so far.
 
     `cost` is slippage per side, a fraction. `charges` adds the broker's statutory
     costs on top; turn it off to model cost as a flat percentage alone."""
@@ -421,7 +426,10 @@ def run_strategy(D, M, universe_at, months, P, cost, plan_last=False, charges=Tr
                         pending.append({"Symbol": s, "Trigger": d["Month high"], "Alloc": per_slot,
                                         "info": info})
 
-            for p in pending:                         # those buy-stops live through month t
+            # A month still being traded has not given its buy-stops their full run, so
+            # they stay open with their cash reserved; a finished month settles them all.
+            still_running = live_last and i == len(months) - 1
+            for p in ([] if still_running else pending):
                 s = p["Symbol"]
                 hi = D["High"].loc[days, s] if len(days) else pd.Series(dtype="float64")
                 hit = hi[hi >= p["Trigger"]]
@@ -449,7 +457,8 @@ def run_strategy(D, M, universe_at, months, P, cost, plan_last=False, charges=Tr
                     decisions_log.append({"Month": str(sig), "Symbol": s, "Rank": p["info"]["Signal rank"],
                                           "Decision": f"EXPIRED: buy-stop {p['Trigger']:,.2f} not hit"})
                 reserved -= p["Alloc"]
-            pending = []
+            if not still_running:
+                pending = []
 
         px = Cf.loc[t]                                # mark the book at this month's close
         for s, h in holdings.items():
