@@ -73,8 +73,8 @@ export default function Research({ version }) {
           ['Nifty Total Market', B('42.0%'), '23.4%', '−29.7%', '1.10', '115', '55.2%'],
         ]}/>
       <Note>Nifty 500 and Nifty Total Market lead on raw CAGR in both windows, so the result is
-        not an artifact of one period. But over 59 months the large-cap universes <em>trail</em>
-        an equal-weight basket of the same names — 16.1% against 16.3%, and 18.2% against 20.0%.
+        not an artifact of one period. But over 59 months the large-cap universes{' '}
+        <em>trail</em> an equal-weight basket of the same names — 16.1% against 16.3%, and 18.2% against 20.0%.
         The apparent edge lives entirely in the small- and microcap tail, which is exactly where
         the universe problem in Q7 lives.</Note>
       <Note kind="decision">Nifty 500 as the working universe, with Q7's correction applied to
