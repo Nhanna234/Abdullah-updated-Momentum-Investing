@@ -313,3 +313,33 @@ table.held em{font:500 11.5px var(--mono);font-style:normal;color:var(--ink);fon
   font:500 11.5px var(--mono);color:var(--ink);font-variant-numeric:tabular-nums}
 .calendar.quarters .cell em{font-style:normal;color:var(--ink-soft);margin-left:1px}
 .calendar .part,.calendar-note em.part{font-style:normal;color:var(--ink-soft)}
+
+/* Research tab: the record of studies run on the strategy. Shares the manual's
+   panel and callout styling; adds table scrolling and the callout variants. */
+.research > .panel + .panel { margin-top: 18px }
+.research h3 { font-size: 15px; margin: 22px 0 8px; letter-spacing: -.01em }
+.research p, .research li { max-width: 74ch }
+.research > .panel p + p { margin-top: 10px }
+.research > .panel p + h3 { margin-top: 24px }
+.research ol { padding-left: 20px; margin: 4px 0 0 }
+.research ol li { margin-bottom: 7px }
+.research-table { overflow-x: auto; margin: 14px 0 6px }
+.research-table > .hint { margin: 0 0 7px; font-size: 12.5px; color: var(--muted, #636A6D) }
+.research-table table { border-collapse: collapse; width: 100%; font-size: 13px }
+.research-table th, .research-table td {
+  text-align: left; padding: 7px 14px 7px 0; border-bottom: 1px solid var(--line, #E6E8E2);
+  white-space: nowrap }
+.research-table thead th {
+  border-bottom: 1px solid var(--ink, #16191B); font-size: 11.5px; font-weight: 500;
+  color: var(--muted, #636A6D); letter-spacing: .01em }
+.research-table td { font-family: inherit }
+.research-table td.num { font-variant-numeric: tabular-nums }
+.research-table tbody tr:last-child td { border-bottom: none }
+.callout.decision { border-left-color: #24405E }
+.callout.action { border-left-color: #0B6B45 }
+.callout.warning { border-left-color: #A32B1C }
+.callout strong { color: var(--ink, #16191B) }
+@media print {
+  .research-table { overflow: visible }
+  .research-table th, .research-table td { white-space: normal }
+}

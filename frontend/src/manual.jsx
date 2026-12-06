@@ -52,11 +52,15 @@ thead th{border-bottom:1px solid #16191B;font-size:8.2pt;color:#636A6D;font-weig
 code,.mono{font-family:"IBM Plex Mono",monospace;font-size:9pt}
 `
 
-export function printManual({ index, version, latest }) {
-  const source = document.querySelector('.manual')
+// Shared by the Rules and Research tabs: both are long-form sheets built from the same
+// panel/rule/table markup, so one print path serves them. `selector` picks which sheet to
+// clone and `heading` titles the printed page.
+export function printSheet({ index, version, latest, selector = '.manual',
+                             heading = 'Rules and logic', name = 'rules' }) {
+  const source = document.querySelector(selector)
   if (!source) return false
   const stamp = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
-  const title = `Momentum Lab rules ${version || ''}`.trim()
+  const title = `Momentum Lab ${name} ${version || ''}`.trim()
   const sheet = window.open('', '_blank', 'width=900,height=1000')
   if (!sheet) {                       // popup blocked: fall back to printing the page itself
     window.print()
@@ -68,7 +72,7 @@ export function printManual({ index, version, latest }) {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>${PRINT_CSS}</style></head><body>
-<div class="sheet-head"><h1>Rules and logic</h1>
+<div class="sheet-head"><h1>${heading}</h1>
 <p>Momentum Lab${version ? ' · logic ' + version : ''}${index ? ' · ' + index : ''}${latest ? ' · signal month ' + latest : ''} · printed ${stamp}</p></div>
 ${source.outerHTML}
 </body></html>`)
@@ -82,6 +86,8 @@ ${source.outerHTML}
   else sheet.setTimeout(go, 700)
   return true
 }
+
+export const printManual = opts => printSheet(opts)
 
 export default function Manual({ params, draft }) {
   const window = params.lookback + params.skip

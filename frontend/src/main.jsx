@@ -1,27 +1,25 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import {
-  Activity, ArrowDownToLine, ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3,
-  BookOpen, BriefcaseBusiness, CalendarDays, ChevronDown, ChevronLeft, ChevronRight,
-  CircleHelp, Database, Download, FileSpreadsheet,
-  Layers3, LineChart, Menu, Play, Settings2, TrendingUp, Upload, X,
-} from 'lucide-react'
+import { Activity, ArrowDownRight, ArrowDownToLine, ArrowRight, ArrowUpRight, BarChart3, BookOpen, BriefcaseBusiness, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Database, Download, FileSpreadsheet, FlaskConical, Layers3, LineChart, Menu, Play, Settings2, TrendingUp, Upload, X } from 'lucide-react'
 import { CartesianGrid, Line, LineChart as Chart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import './style.css'
 import { streamlitRequest } from './streamlit.js'
 import Manual, { printManual } from './manual.jsx'
+import Research, { printResearch } from './research.jsx'
 
 const INDEXES = ['Nifty 50', 'Nifty 100', 'Nifty LargeMidcap 250', 'Nifty Smallcap 250', 'Nifty 500',
   'Nifty Microcap 250', 'Nifty Total Market', 'Quality Stocks']
 const PARAMS = { lookback: 10, skip: 2, top_n: 10, threshold: 20, ema_span: 12, f1: true,
   f2: false, max_ext: .7, f3: true, min_cr: .5, low_cr_action: 'pending', exit_ema: true,
   exit_sl: false, sl_pct: .2, exit_ts: false, ts_pct: .25, capital: 1000000, cash_ret: 0 }
-const VIEWS = { backtest: 'Backtest', present: 'Present holdings', rules: 'Rules' }
+const VIEWS = { backtest: 'Backtest', present: 'Present holdings', rules: 'Rules', research: 'Research' }
 const HERO = {
   backtest: ['Strategy backtest', 'Test monthly momentum rules against your stock universe and NSE benchmarks.'],
   present: ['Present holdings', 'Review your portfolio, current ranks, and pending orders.'],
   rules: ['Strategy rules', 'Every rule the screener applies, and the reasoning behind each one.'],
+  research: ['Research record', 'Every study run on the strategy, with the data behind each answer.'],
 }
+const TEXT_MODE = { rules: true, research: true }
 const PALETTE = { Strategy: '#16191B', 'Nifty 50': '#9AA09B', 'Nifty 500': '#24405E', 'Equal-weight universe': '#8A7B4F' }
 const DEMO_SERIES = [100, 102, 98, 105, 110, 109, 117, 114, 124, 128, 123, 134, 139, 136, 143, 151, 147, 155, 159, 153, 166, 172, 178]
 const DEMO_GROWTH = DEMO_SERIES.map((value, i) => ({
@@ -507,6 +505,7 @@ function App() {
         <button type="button" className={mode === 'backtest' ? 'selected' : ''} onClick={() => switchMode('backtest')}><BarChart3 size={19}/>Backtest<ArrowRight className="nav-arrow" size={15}/></button>
         <button type="button" className={mode === 'present' ? 'selected' : ''} onClick={() => switchMode('present')}><BriefcaseBusiness size={19}/>Present holdings<ArrowRight className="nav-arrow" size={15}/></button>
         <button type="button" className={mode === 'rules' ? 'selected' : ''} onClick={() => switchMode('rules')}><BookOpen size={19}/>Rules<ArrowRight className="nav-arrow" size={15}/></button>
+        <button type="button" className={mode === 'research' ? 'selected' : ''} onClick={() => switchMode('research')}><FlaskConical size={19}/>Research<ArrowRight className="nav-arrow" size={15}/></button>
       </nav>
       <div className="nav-label secondary">Configuration</div>
       <nav><button type="button" onClick={() => { setSettings(true); setMobileNav(false) }}><Settings2 size={19}/>Strategy settings</button></nav>
@@ -524,7 +523,7 @@ function App() {
             <small>Last completed monthly bar</small></div>
         </section>
 
-        {mode !== 'rules' && <form className="controls" onSubmit={submit}>
+        {!TEXT_MODE[mode] && <form className="controls" onSubmit={submit}>
           <Field label="Stock universe"><Select value={draft.index} onChange={index => update({ index })}>{config.indices.map(index => <option key={index}>{index}</option>)}</Select></Field>
           <Field label="First month held"><input aria-label="First month held" required type="month" value={draft.first} onChange={e => update({ first: e.target.value })}/></Field>
           {mode === 'backtest' && <Field label="Last month"><input aria-label="Last month" required type="month" value={draft.last} max={config.latest} onChange={e => update({ last: e.target.value })}/></Field>}
@@ -534,9 +533,19 @@ function App() {
         {loading && <div className="notice" role="status"><Activity size={17}/> Calculating strategy results. The first data download may take a few minutes.</div>}
         {error && <div className="notice error" role="alert">{error}</div>}
         {result?.notices?.map(message => <div className="notice" key={message}><CircleHelp size={16}/>{message}</div>)}
-        {mode !== 'rules' && <LenderSummary lenders={result?.lenders}/>}
+        {!TEXT_MODE[mode] && <LenderSummary lenders={result?.lenders}/>}
 
-        {mode === 'rules' ? <>
+        {mode === 'research' ? <>
+          <div className="section-header">
+            <div><h2>Research record</h2><p>Every study run on the strategy, with the data behind each answer</p></div>
+            <div className="overview-actions">
+              <button type="button" className="secondary-button" onClick={() => printResearch({
+                index: draft.index, version: config.logicVersion, latest: config.latest })}>
+                <Download size={15}/>Download as PDF</button>
+            </div>
+          </div>
+          <Research version={config.logicVersion}/>
+        </> : mode === 'rules' ? <>
           <div className="section-header">
             <div><h2>Rules and logic</h2><p>Every rule the screener applies, with your current settings</p></div>
             <div className="overview-actions">
