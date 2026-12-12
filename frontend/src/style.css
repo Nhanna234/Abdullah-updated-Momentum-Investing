@@ -1,12 +1,34 @@
-/* Momentum Lab — instrument styling.
-   Rule of the house: colour carries direction (gain, loss). Everything else is ink. */
+/* Momentum Lab — green and gold.
+   Two rules keep the palette honest, because brand green and gain green would
+   otherwise be confused:
+     1. Forest green is only ever a SURFACE (the rail, the masthead) or a hairline.
+        It is never a number. Gain green is only ever a NUMBER on a light ground.
+        Same hue family, opposite roles, very different lightness.
+     2. Gold marks one thing per screen: the figure that matters most, and the
+        control the eye should find. Spent anywhere else it stops meaning anything. */
 :root{
-  --paper:#E9EAE4; --sheet:#fff; --ink:#16191B; --ink-mid:#636A6D; --ink-soft:#8E9397;
-  --rule:#D3D6CF; --rule-soft:#E6E8E2;
-  --up:#0B6B45; --down:#A32B1C; --mark:#24405E;
-  --zone-buy:#24405E0f; --zone-hold:#24405E06;
-  --sans:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  /* chrome */
+  --forest:#0D2B21; --forest-2:#163B2E; --forest-3:#1F4D3C;
+  /* ground */
+  --paper:#F2F5F0; --sheet:#FFFFFF; --sheet-2:#F7F9F5;
+  /* ink */
+  --ink:#0F1F1A; --ink-mid:#53625C; --ink-soft:#606E68;
+  /* lines */
+  --rule:#DCE3D9; --rule-soft:#EAEFE7;
+  /* the one accent */
+  --gold:#A17A22;        /* the brass: rules, marks, surfaces (never small text) */
+  --gold-ink:#866419;    /* the same brass darkened to carry text at WCAG AA */
+  --gold-2:#C9A24A; --gold-dim:#A17A2216;
+  /* direction */
+  --up:#157A4E; --down:#AE3426;
+  --zone-buy:#A17A2214; --zone-hold:#A17A2208;
+  --mark:#A17A22;
+  --lift:0 1px 2px #0D2B210A, 0 10px 28px -18px #0D2B2133;
+  --sans:"Archivo Variable",system-ui,sans-serif;
+  --display:"Fraunces Variable",Georgia,serif;
+  --mono:"JetBrains Mono","JetBrains Mono Variable",ui-monospace,monospace;
   font-family:var(--sans); color:var(--ink); background:var(--paper); font-synthesis:none;
+  font-variant-numeric:tabular-nums;
 }
 *{box-sizing:border-box}
 html,body{height:100%;overflow:hidden}
@@ -24,22 +46,22 @@ h1,h2,h3,p{margin:0}
 .shell{min-height:100vh;display:grid;grid-template-columns:214px minmax(0,1fr)}
 
 /* ---- sidebar ---- */
-.sidebar{background:var(--ink);color:#C8CCCE;height:100vh;position:sticky;top:0;display:flex;flex-direction:column;padding:22px 12px 16px;z-index:4}
-.brand{display:flex;gap:10px;align-items:center;padding:0 8px 18px;margin-bottom:22px;border-bottom:1px solid #2B2F32}
-.brand-icon{width:30px;height:30px;border-radius:3px;background:#E9EAE4;color:var(--ink);display:grid;place-items:center;flex-shrink:0}
-.brand strong{font:600 14.5px var(--sans);color:#F2F3EF;letter-spacing:-.2px;white-space:nowrap}
-.brand small{display:block;color:#7E8588;font-size:11px;margin-top:1px}
-.nav-label{color:#767D81;font-size:11px;font-weight:500;padding:0 10px;margin-bottom:7px}
+.sidebar{background:var(--forest);color:#AFC2B8;height:100vh;position:sticky;top:0;display:flex;flex-direction:column;padding:22px 12px 16px;z-index:4}
+.brand{display:flex;gap:10px;align-items:center;padding:0 8px 18px;margin-bottom:22px;border-bottom:1px solid #FFFFFF1F}
+.brand-icon{width:30px;height:30px;border-radius:3px;background:var(--gold);color:#FFFFFF;display:grid;place-items:center;flex-shrink:0}
+.brand strong{font:600 14.5px var(--sans);color:#FFFFFF;letter-spacing:-.2px;white-space:nowrap}
+.brand small{display:block;color:#8FA79B;font-size:11px;margin-top:1px}
+.nav-label{color:#7E968A;font-size:11px;font-weight:500;padding:0 10px;margin-bottom:7px}
 .nav-label.secondary{margin-top:26px}
 nav{display:grid;gap:2px}
-nav button{height:36px;display:flex;align-items:center;gap:10px;border:0;border-left:2px solid transparent;background:none;color:#B4BABD;text-align:left;padding:0 10px;font-weight:450;font-size:13px;white-space:nowrap}
-nav button:hover{color:#F2F3EF;background:#ffffff0a}
-nav button.selected{color:#F2F3EF;background:#ffffff12;border-left-color:#E9EAE4;font-weight:600}
+nav button{height:36px;display:flex;align-items:center;gap:10px;border:0;border-left:2px solid transparent;background:none;color:#C3D3CB;text-align:left;padding:0 10px;font-weight:450;font-size:13px;white-space:nowrap}
+nav button:hover{color:#FFFFFF;background:#FFFFFF0F}
+nav button.selected{color:#FFFFFF;background:#FFFFFF14;border-left-color:var(--gold);font-weight:600}
 .nav-arrow{display:none}
-.sidebar-foot{margin-top:auto;display:flex;align-items:center;gap:9px;border-top:1px solid #2B2F32;padding:14px 8px 0}
-.exchange-icon{display:grid;place-items:center;color:#7E8588;width:26px;height:26px;flex-shrink:0}
-.sidebar-foot strong{display:block;font-size:12px;color:#C8CCCE;font-weight:500}
-.sidebar-foot small{display:block;font-size:11px;color:#767D81;margin-top:1px}
+.sidebar-foot{margin-top:auto;display:flex;align-items:center;gap:9px;border-top:1px solid #FFFFFF1F;padding:14px 8px 0}
+.exchange-icon{display:grid;place-items:center;color:#8FA79B;width:26px;height:26px;flex-shrink:0}
+.sidebar-foot strong{display:block;font-size:12px;color:#D3E0D8;font-weight:500}
+.sidebar-foot small{display:block;font-size:11px;color:#7E968A;margin-top:1px}
 
 /* ---- frame ---- */
 main{min-width:0}
@@ -67,16 +89,16 @@ main{min-width:0}
 .controls .field:first-child{flex:1.4;min-width:180px}
 .select{position:relative;display:block}
 .select>svg{position:absolute;right:10px;top:12px;pointer-events:none;color:var(--ink-mid)}
-select,input:not([type=checkbox]),textarea{width:100%;background:#FCFCFB;border:1px solid var(--rule);border-radius:3px;min-height:36px;padding:7px 10px;color:var(--ink);font-size:13px}
+select,input:not([type=checkbox]),textarea{width:100%;background:var(--sheet);border:1px solid var(--rule);border-radius:3px;min-height:36px;padding:7px 10px;color:var(--ink);font-size:13px}
 input[type=month],input[type=number]{font-family:var(--mono);font-size:12.5px}
 select{appearance:none;padding-right:28px}
 textarea{resize:vertical;min-height:72px;font-family:var(--mono);font-size:12px;line-height:1.6}
 .primary,.secondary-button,.icon-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid transparent;border-radius:3px;white-space:nowrap;font-size:13px;font-weight:600;min-height:36px;padding:0 14px}
-.primary{background:var(--ink);color:#F2F3EF}
-.primary:hover{background:#2B3034}
+.primary{background:var(--forest);color:#FFFFFF}
+.primary:hover{background:var(--forest-3)}
 .run{height:36px}
 .secondary-button,.icon-button{border-color:var(--rule);background:var(--sheet);color:var(--ink)}
-.secondary-button:hover,.icon-button:hover{background:#F3F4F0}
+.secondary-button:hover,.icon-button:hover{background:var(--sheet-2);border-color:var(--gold)}
 .secondary-button.small{min-height:31px;font-weight:500}
 .icon-button{padding:0 8px}
 .mobile-menu,.nav-shade{display:none}
@@ -97,7 +119,7 @@ textarea{resize:vertical;min-height:72px;font-family:var(--mono);font-size:12px;
 .panel{background:var(--sheet);border:1px solid var(--rule);border-radius:3px;padding:16px 18px;min-width:0}
 .panel-head{display:flex;align-items:start;justify-content:space-between;gap:12px;margin-bottom:12px}
 .panel h2{font:600 15px/1.25 var(--sans);letter-spacing:-.2px}
-.segmented{display:flex;align-items:center;gap:2px;background:#F1F2EE;border:1px solid var(--rule);border-radius:3px;padding:2px;white-space:nowrap}
+.segmented{display:flex;align-items:center;gap:2px;background:var(--sheet-2);border:1px solid var(--rule);border-radius:3px;padding:2px;white-space:nowrap}
 .segmented button,.analysis-nav button{background:none;border:1px solid transparent;color:var(--ink-mid);border-radius:2px;font-size:12px;font-weight:500;padding:5px 10px}
 .segmented button.active{background:var(--sheet);color:var(--ink);border-color:var(--rule);font-weight:600}
 .analysis{display:grid;gap:10px}
@@ -113,7 +135,7 @@ td:first-child{font-weight:500}
 th{background:var(--sheet);color:var(--ink-mid);font-weight:500;font-size:11.5px;position:sticky;top:0;border-bottom:1px solid var(--rule)}
 th:not(:first-child),td:not(:first-child){text-align:right}
 th:nth-child(2),td:nth-child(2){text-align:left}
-tr:hover td{background:#F6F7F3}
+tr:hover td{background:var(--sheet-2)}
 .empty{display:flex;justify-content:center;align-items:center;gap:9px;color:var(--ink-mid);padding:30px 12px;font-size:13px}
 .details summary{cursor:pointer;font-weight:600;font-size:13px}
 .details[open] summary{margin-bottom:12px}
@@ -133,8 +155,8 @@ footer{color:var(--ink-soft);display:flex;justify-content:space-between;gap:12px
 .ladder li:not(.own) .tk{color:var(--ink-mid);font-weight:400}
 .ladder .sc{color:var(--ink-soft);font-size:11.5px;text-align:right}
 .ladder .rt{text-align:right;font-weight:600;justify-self:end;min-width:62px}
-.ladder .rt.none{color:#C3C7C1;font-weight:400}
-.ladder .wt{height:7px;background:#E4E6E0;border-radius:2px;overflow:hidden}
+.ladder .rt.none{color:var(--ink-soft);font-weight:400}
+.ladder .wt{height:7px;background:var(--rule-soft);border-radius:2px;overflow:hidden}
 .ladder li:not(.own) .wt{background:none}
 .ladder .wt i{display:block;height:100%;background:var(--mark)}
 .ladder .zonedivider{display:block;height:auto;padding:7px 10px;background:none;border-bottom:1px solid var(--ink)}
@@ -155,7 +177,7 @@ footer{color:var(--ink-soft);display:flex;justify-content:space-between;gap:12px
 .notice svg{flex-shrink:0}
 
 /* ---- settings drawer ---- */
-.overlay{position:fixed;inset:0;background:#16191B70;z-index:10;display:flex;justify-content:end}
+.overlay{position:fixed;inset:0;background:#0D2B2173;z-index:10;display:flex;justify-content:end}
 .drawer{width:min(100%,470px);height:100%;overflow:auto;background:var(--sheet);padding:22px;border-left:1px solid var(--rule)}
 .drawer-head{display:flex;justify-content:space-between;align-items:start;gap:8px;padding-bottom:14px;border-bottom:1px solid var(--rule)}
 .drawer h2{font:600 17px var(--sans);letter-spacing:-.3px}
@@ -163,7 +185,7 @@ footer{color:var(--ink-soft);display:flex;justify-content:space-between;gap:12px
 .drawer h3{font:600 12.5px var(--sans);margin:22px 0 9px;color:var(--ink);padding-bottom:6px;border-bottom:1px solid var(--rule-soft)}
 .setting-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .wide{grid-column:1/-1}
-.file{display:flex;align-items:center;gap:10px;border:1px dashed var(--rule);border-radius:3px;background:#FAFBF8;padding:11px;position:relative;cursor:pointer;margin-bottom:8px;color:var(--ink)}
+.file{display:flex;align-items:center;gap:10px;border:1px dashed var(--rule);border-radius:3px;background:var(--sheet-2);padding:11px;position:relative;cursor:pointer;margin-bottom:8px;color:var(--ink)}
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .file:focus-within{outline:2px solid var(--mark)}
 .file strong{display:block;font-size:12.5px;font-weight:500}
@@ -175,24 +197,24 @@ footer{color:var(--ink-soft);display:flex;justify-content:space-between;gap:12px
 
 /* ---- rules manual ---- */
 .manual{display:grid;gap:14px;max-width:900px}
-.manual p{font-size:13px;line-height:1.62;color:#2B3033;margin-top:9px}
+.manual p{font-size:13px;line-height:1.68;color:var(--ink-mid);margin-top:9px}
 .manual p:first-child{margin-top:0}
 .manual h3{font:600 12.5px var(--sans);color:var(--ink);margin:18px 0 7px}
-.manual ol,.manual ul{margin:9px 0 0;padding-left:19px;font-size:13px;line-height:1.62;color:#2B3033}
+.manual ol,.manual ul{margin:9px 0 0;padding-left:19px;font-size:13px;line-height:1.68;color:var(--ink-mid)}
 .manual li{margin-bottom:5px}
-.manual code{font-family:var(--mono);font-size:12px;background:#F1F2EE;border-radius:2px;padding:1px 5px}
+.manual code{font-family:var(--mono);font-size:12px;background:var(--sheet-2);border-radius:2px;padding:1px 5px}
 .manual .setting{color:var(--mark);font-weight:600;white-space:nowrap;font-family:var(--mono);font-size:12.5px}
-.formula{font-family:var(--mono);font-size:12.5px;color:var(--ink);background:#F6F7F3;border:1px solid var(--rule);border-left:2px solid var(--ink);border-radius:3px;padding:11px 13px;margin-top:11px;overflow-x:auto}
+.formula{font-family:var(--mono);font-size:12.5px;color:var(--ink);background:var(--sheet-2);border:1px solid var(--rule);border-left:2px solid var(--ink);border-radius:3px;padding:11px 13px;margin-top:11px;overflow-x:auto}
 .rule{display:flex;gap:11px;padding:11px 0;border-top:1px solid var(--rule-soft)}
 .rule:first-of-type{border-top:0;padding-top:3px}
-.rule-id{flex-shrink:0;min-width:30px;height:21px;display:grid;place-items:center;border-radius:2px;background:#EFF0EC;border:1px solid var(--rule);color:var(--ink);font:600 10.5px var(--mono)}
+.rule-id{flex-shrink:0;min-width:30px;height:21px;display:grid;place-items:center;border-radius:2px;background:var(--forest);border:1px solid var(--forest);color:#FFFFFF;font:600 10.5px var(--mono)}
 .rule>div>strong{display:block;font-size:13px;color:var(--ink)}
 .rule p strong{color:var(--ink)}
 .rule p{margin-top:4px}
 .rule em{font-style:normal;font-weight:600;font-size:10px;border-radius:2px;padding:1px 6px;margin-left:7px;vertical-align:1px}
-.rule em.on{background:#0B6B4514;color:var(--up)}
-.rule em.off{background:#EFF0EC;color:var(--ink-soft)}
-.callout{margin-top:13px;background:#F6F7F3;border:1px solid var(--rule);border-left:2px solid var(--mark);border-radius:3px;padding:11px 13px;font-size:12.5px;line-height:1.55;color:#2B3033}
+.rule em.on{background:#157A4E1a;color:var(--up)}
+.rule em.off{background:var(--sheet-2);color:var(--ink-soft)}
+.callout{margin-top:13px;background:var(--sheet-2);border:1px solid var(--rule);border-left:2px solid var(--mark);border-radius:3px;padding:11px 13px;font-size:12.5px;line-height:1.58;color:var(--ink-mid)}
 
 @media(max-width:1080px){
   .shell{grid-template-columns:190px minmax(0,1fr)}
@@ -204,7 +226,7 @@ footer{color:var(--ink-soft);display:flex;justify-content:space-between;gap:12px
   .sidebar{display:none;position:fixed;inset:0 auto 0 0;width:214px}
   .sidebar.shown{display:flex}
   .mobile-menu{display:inline-flex;min-height:30px}
-  .nav-shade{display:block;position:fixed;inset:0;background:#16191B66;border:0;z-index:3}
+  .nav-shade{display:block;position:fixed;inset:0;background:#0D2B2166;border:0;z-index:3}
   .content{gap:14px;padding-top:16px}
   .statusband{align-items:flex-start;flex-direction:column;gap:18px}
   .sb-month{text-align:left;border-left:0;padding-left:0;border-top:1px solid var(--rule);padding-top:14px;width:100%}
@@ -330,7 +352,7 @@ table.held em{font:500 11.5px var(--mono);font-style:normal;color:var(--ink);fon
   text-align: left; padding: 7px 14px 7px 0; border-bottom: 1px solid var(--line, #E6E8E2);
   white-space: nowrap }
 .research-table thead th {
-  border-bottom: 1px solid var(--ink, #16191B); font-size: 11.5px; font-weight: 500;
+  border-bottom: 1px solid var(--ink); font-size: 11.5px; font-weight: 500;
   color: var(--muted, #636A6D); letter-spacing: .01em }
 .research-table td { font-family: inherit }
 .research-table td.num { font-variant-numeric: tabular-nums }
@@ -338,7 +360,7 @@ table.held em{font:500 11.5px var(--mono);font-style:normal;color:var(--ink);fon
 .callout.decision { border-left-color: #24405E }
 .callout.action { border-left-color: #0B6B45 }
 .callout.warning { border-left-color: #A32B1C }
-.callout strong { color: var(--ink, #16191B) }
+.callout strong { color: var(--ink) }
 @media print {
   .research-table { overflow: visible }
   .research-table th, .research-table td { white-space: normal }
@@ -346,8 +368,126 @@ table.held em{font:500 11.5px var(--mono);font-style:normal;color:var(--ink);fon
 
 /* Orders to place: the one screen that turns a signal into instructions. */
 .orders .tag{font-style:normal;font-size:11px;font-weight:600;padding:2px 7px;border-radius:3px;
-  background:#EFF0EC;border:1px solid var(--rule);color:var(--ink);white-space:nowrap}
-.orders .tag.amber{background:#F5C4511f;border-color:#C9962E66}
+  background:var(--sheet-2);border:1px solid var(--rule);color:var(--ink);white-space:nowrap}
+.orders .tag.amber{background:var(--gold-dim);border-color:#A17A2255;color:var(--gold-ink)}
 .orders td small{display:block;font-size:10.5px;color:var(--ink-soft);letter-spacing:.01em}
 .orders .callout{margin:14px 16px 16px;font-size:12.5px;line-height:1.6}
 .orders .callout code{display:inline-block;margin:4px 0;font-size:12px;white-space:nowrap}
+
+/* ============================================================================
+   GREEN AND GOLD — the elegance layer.
+   Reference points are the research publications of private banks and the
+   better sell-side sites: a dark green rail, generous white sheets, hairlines
+   rather than boxes, a serif that carries authority, and gold spent once.
+   ========================================================================= */
+
+/* --- type: Fraunces states, Archivo explains, mono counts ------------------ */
+h1,h2,.metric strong,.brand strong{font-family:var(--display);font-optical-sizing:auto}
+h1{font-weight:700;letter-spacing:-.8px}
+h2{font-weight:600;letter-spacing:-.3px}
+h3,th,.metric-label,.nav-label{font-family:var(--sans)}
+body,button,input,select,textarea{font-family:var(--sans)}
+code,.formula,.ladder .sym,.rule-id{font-family:var(--mono)}
+
+/* --- the rail: deep forest, gold only on the mark it owns ----------------- */
+.sidebar{box-shadow:inset -1px 0 0 #FFFFFF14}
+.brand-icon{border-radius:4px;box-shadow:0 2px 8px -2px #0D2B2166}
+.brand strong{font-weight:700;font-size:16.5px}
+nav button.selected{box-shadow:inset 3px 0 0 var(--gold)}
+nav button{border-left:none}
+
+/* --- sheets: hairlines and air, not cards and shadows --------------------- */
+.panel,.controls,.statusband,.metrics,.exclusions{box-shadow:var(--lift);border-radius:3px}
+.topbar{background:#F2F5F0E6;backdrop-filter:blur(12px);position:sticky;top:0;z-index:3;
+  border-bottom:1px solid var(--rule)}
+.panel-head h2{font-size:17px}
+.section-header h2{font-size:21px}
+
+/* --- the masthead, with a gold rule above it ------------------------------ */
+.statusband{position:relative;overflow:hidden;padding:30px 28px 26px;border-top:2px solid var(--gold)}
+.statusband h1{font-size:40px;line-height:1.04}
+.statusband>div:not(.hero-plot){position:relative;z-index:1}
+.statusband>div:first-of-type p{color:var(--ink-mid);max-width:56ch;margin-top:9px}
+.sb-month{border-left:1px solid var(--rule);padding-left:22px}
+.sb-month span{color:var(--ink-soft);letter-spacing:.06em;text-transform:uppercase;font-size:10.5px}
+.sb-month strong{font-family:var(--display);font-weight:600;color:var(--forest);font-size:27px}
+/* the result's own curve, behind the headline */
+.hero-plot{position:absolute;inset:auto 0 0 0;height:56%;pointer-events:none;
+  mask-image:linear-gradient(90deg,transparent,#000 16%,#000 90%,transparent)}
+.hero-plot svg{width:100%;height:100%;display:block}
+.hero-plot .fill{fill:url(#heroFill)}
+.hero-plot .line{fill:none;stroke:var(--forest-3);stroke-width:1.5;opacity:.34;
+  vector-effect:non-scaling-stroke}
+
+/* --- KPI row: the figures set in the display face ------------------------- */
+.metrics{background:var(--rule);border-color:var(--rule)}
+.metric{background:var(--sheet);padding:16px 18px 17px}
+.metric-label{color:var(--ink-soft);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;
+  font-weight:500}
+.metric strong{font-weight:600;letter-spacing:-1px;margin-top:10px}
+.metric small{color:var(--ink-soft)}
+.metric .up{color:var(--up)} .metric .down{color:var(--down)}
+/* the leading figure is the one gold thing on the screen */
+.metrics>.metric:first-child{box-shadow:inset 0 2px 0 var(--gold)}
+
+/* --- controls ------------------------------------------------------------- */
+select,input:not([type=checkbox]),textarea{border-radius:3px;transition:border-color .12s,box-shadow .12s}
+select:hover,input:not([type=checkbox]):hover{border-color:var(--ink-soft)}
+select:focus,input:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-dim)}
+.primary,.secondary-button,.icon-button{border-radius:3px;transition:background .12s,border-color .12s}
+.primary{font-weight:600;letter-spacing:.01em}
+.segmented button.active{background:var(--sheet);color:var(--forest);font-weight:600;
+  box-shadow:0 1px 2px #0D2B2114}
+a,.link{color:var(--gold-ink)}
+
+/* --- tables: rules, not boxes --------------------------------------------- */
+th{background:var(--sheet);color:var(--ink-soft);font-size:10.5px;letter-spacing:.07em;
+  text-transform:uppercase;font-weight:500;border-bottom:1px solid var(--forest)}
+td{color:var(--ink-mid)}
+td:first-child{color:var(--ink);font-weight:500}
+.research-table thead th{border-bottom-color:var(--forest)}
+.research-table td:first-child{color:var(--ink)}
+
+/* --- rank ladder ---------------------------------------------------------- */
+.ladder li.buy{box-shadow:inset 2px 0 0 var(--gold)}
+.ladder li.hold{box-shadow:inset 2px 0 0 var(--rule)}
+.ladder .wt i{background:var(--forest-3)}
+.weight span{background:var(--forest-3)}
+
+/* --- messages ------------------------------------------------------------- */
+.notice{border-left:2px solid var(--gold);padding:9px 13px;font-size:12.5px;border-radius:3px}
+.notice.error{border-left-color:var(--down);color:var(--down)}
+.callout.decision{border-left-color:var(--forest-3)}
+.callout.action{border-left-color:var(--up)}
+.callout.warning{border-left-color:var(--down)}
+.content .notice+.notice{margin-top:-6px}
+
+/* --- orders to place ------------------------------------------------------ */
+.orders .tag{border-radius:2px}
+.orders .panel-head h2{font-size:18px}
+
+/* --- one reveal ----------------------------------------------------------- */
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.statusband{animation:rise .40s cubic-bezier(.2,.7,.3,1) both}
+.metrics{animation:rise .40s cubic-bezier(.2,.7,.3,1) .06s both}
+@media(prefers-reduced-motion:reduce){.statusband,.metrics{animation:none}}
+
+/* --- corrections after review --------------------------------------------
+   Gold was appearing on every notice at once, which spends the one accent four
+   times on a screen and leaves it meaning nothing. Notices go quiet; gold stays
+   on the masthead rule, the lead figure, the selected nav item and links. The
+   hero curve was too faint to read as deliberate, and crossed the sub-headline. */
+.notice{border-left:2px solid var(--rule)}
+.notice svg{color:var(--ink-soft)}
+.notice.error{border-left-color:var(--down)}
+.notice.error svg{color:var(--down)}
+.hero-plot{height:46%}
+.hero-plot .line{opacity:.42;stroke-width:1.6}
+
+/* Gold reads as brass at large sizes but fails AA as small text, so anything
+   set in gold below heading size uses the darkened --gold-ink instead. */
+.manual .setting,.research a,.callout a{color:var(--gold-ink)}
+.hero-plot .line{opacity:.5;stroke-width:1.8;stroke:var(--forest-2)}
+/* An order list is read top to bottom while placing trades, so it never scrolls
+   inside itself — the shared 480px table cap would hide the last rows. */
+.orders .table-scroll{max-height:none;overflow:visible}

@@ -1,3 +1,7 @@
+import '@fontsource-variable/archivo'
+import '@fontsource-variable/fraunces'
+import '@fontsource/jetbrains-mono/400.css'
+import '@fontsource/jetbrains-mono/500.css'
 import React, { useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Activity, ArrowDownRight, ArrowDownToLine, ArrowRight, ArrowUpRight, BarChart3, BookOpen, BriefcaseBusiness, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Database, Download, FileSpreadsheet, FlaskConical, Layers3, LineChart, Menu, Play, Settings2, TrendingUp, Upload, X } from 'lucide-react'
@@ -20,7 +24,7 @@ const HERO = {
   research: ['Research record', 'Every study run on the strategy, with the data behind each answer.'],
 }
 const TEXT_MODE = { rules: true, research: true }
-const PALETTE = { Strategy: '#16191B', 'Nifty 50': '#9AA09B', 'Nifty 500': '#24405E', 'Equal-weight universe': '#8A7B4F' }
+const PALETTE = { Strategy: '#14503C', 'Nifty 50': '#A3ADA6', 'Nifty 500': '#5E7386', 'Equal-weight universe': '#A17A22' }
 const DEMO_SERIES = [100, 102, 98, 105, 110, 109, 117, 114, 124, 128, 123, 134, 139, 136, 143, 151, 147, 155, 159, 153, 166, 172, 178]
 const DEMO_GROWTH = DEMO_SERIES.map((value, i) => ({
   Month: new Date(Date.UTC(2024, 11 + i, 1)).toISOString().slice(0, 7),
@@ -118,6 +122,32 @@ function OpeningOrders({ plan }) {
   </section>
 }
 
+// The result's own equity curve, drawn edge to edge behind the headline and dimmed, so the
+// shape of the backtest registers before any number is read. Plain SVG rather than recharts:
+// it is decoration for data already on screen, needs no axes, tooltip or layout pass.
+function HeroPlot({ rows }) {
+  const path = React.useMemo(() => {
+    const ys = (rows || []).map(r => r.Strategy).filter(v => typeof v === 'number' && isFinite(v))
+    if (ys.length < 3) return null
+    const lo = Math.min(...ys), hi = Math.max(...ys), span = hi - lo || 1
+    const W = 1000, H = 180
+    const pts = ys.map((v, i) => [i / (ys.length - 1) * W, H - (v - lo) / span * (H - 6) - 3])
+    const line = pts.map(([x, y], i) => (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1)).join(' ')
+    return { line, fill: line + ` L${W} ${H} L0 ${H} Z` }
+  }, [rows])
+  if (!path) return null
+  return <div className="hero-plot" aria-hidden="true">
+    <svg viewBox="0 0 1000 180" preserveAspectRatio="none">
+      <defs><linearGradient id="heroFill" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#1F4D3C" stopOpacity=".19"/>
+        <stop offset="100%" stopColor="#1F4D3C" stopOpacity="0"/>
+      </linearGradient></defs>
+      <path className="fill" d={path.fill}/>
+      <path className="line" d={path.line}/>
+    </svg>
+  </div>
+}
+
 function Card({ label, value, note }) {
   const dir = typeof value === 'string' && (value.startsWith('+') ? 'up' : /^[-\u2212]/.test(value) ? 'down' : '')
   return <article className="metric"><span className="metric-label">{label}</span>
@@ -191,11 +221,11 @@ function PerformanceChart({ report, demo }) {
     <div className="legend">{keys.map(key => <button type="button" key={key} aria-pressed={!hidden.includes(key)} className={hidden.includes(key) ? 'muted' : ''} onClick={() => setHidden(old => old.includes(key) ? old.filter(k => k !== key) : [...old, key])}><i style={{ background: PALETTE[key] }}/>{key}</button>)}</div>
     <div className="plot"><ResponsiveContainer width="100%" height="100%">
       <Chart data={rows} margin={{ left: -12, top: 14, right: 20, bottom: 4 }}>
-        <CartesianGrid stroke="#E6E8E2" vertical={false} strokeDasharray="3 4"/>
-        <XAxis dataKey="Month" tickFormatter={month} tickLine={false} axisLine={false} minTickGap={34} tick={{fill:'#636A6D',fontSize:11,fontFamily:'IBM Plex Mono'}} tickMargin={12}/>
-        <YAxis tickFormatter={money ? v => '₹' + num(v, 0) : v => pct(v)} tickLine={false} axisLine={false} tick={{fill:'#636A6D',fontSize:11,fontFamily:'IBM Plex Mono'}} width={64} domain={kind === 'drawdown' ? ['auto', 0] : ['auto','auto']}/>
-        <Tooltip labelFormatter={month} formatter={value => money ? '₹' + num(value) : pct(value, true)} contentStyle={{border:'1px solid #D3D6CF',borderRadius:3,fontFamily:'IBM Plex Mono',fontSize:12}}/>
-        {rolling && <ReferenceLine y={0} stroke="#16191B" strokeWidth={1}/>}
+        <CartesianGrid stroke="#E6EBE3" vertical={false} strokeDasharray="2 5"/>
+        <XAxis dataKey="Month" tickFormatter={month} tickLine={false} axisLine={false} minTickGap={34} tick={{fill:'#7C8A84',fontSize:11,fontFamily:'JetBrains Mono'}} tickMargin={12}/>
+        <YAxis tickFormatter={money ? v => '₹' + num(v, 0) : v => pct(v)} tickLine={false} axisLine={false} tick={{fill:'#7C8A84',fontSize:11,fontFamily:'JetBrains Mono'}} width={64} domain={kind === 'drawdown' ? ['auto', 0] : ['auto','auto']}/>
+        <Tooltip labelFormatter={month} formatter={value => money ? '₹' + num(value) : pct(value, true)} contentStyle={{border:'1px solid #0D2B21',borderRadius:3,fontFamily:'JetBrains Mono',fontSize:12,boxShadow:'0 10px 28px -16px #0D2B2159'}} cursor={{stroke:'#A17A22',strokeDasharray:'3 4'}}/>
+        {rolling && <ReferenceLine y={0} stroke="#0D2B21" strokeWidth={1}/>}
         {keys.filter(key => !hidden.includes(key)).map(key => <Line key={key} type="linear" dataKey={key} stroke={PALETTE[key]} strokeWidth={key === 'Strategy' ? 3 : 2} dot={false} activeDot={{r:4}} isAnimationActive={false}/>)}
       </Chart>
     </ResponsiveContainer></div>
@@ -563,6 +593,7 @@ function App() {
         <button type="button" className="secondary-button small" onClick={() => setSettings(true)}><Settings2 size={16}/> Settings</button></header>
       <div className="content">
         <section className="statusband">
+          <HeroPlot rows={mode === 'backtest' && !demo ? report?.growth : null}/>
           <div><h1>{HERO[mode][0]}</h1><p>{HERO[mode][1]}</p></div>
           <div className="sb-month"><span>Signal month</span><strong>{month(config.latest)}</strong>
             <small>Last completed monthly bar</small></div>
