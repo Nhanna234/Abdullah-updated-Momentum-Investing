@@ -122,11 +122,10 @@ def load_universe(body, index):
     return const, universe_at, quality is not None and history is None, uploaded_symbols, notices, report
 
 
-def growth_report(vals, pos, bench, ew, rate):
+def growth_report(vals, pos, bench, rate):
     curves = pd.DataFrame({"Strategy": vals["Value"]})
     for name in bench:
         curves[name] = bench[name].reindex(curves.index)
-    curves["Equal-weight universe"] = (1 + ew.reindex(curves.index).fillna(0)).cumprod()
     curves = curves.dropna(axis=1, how="any")
     curves = curves / curves.iloc[0] * 100
     dd = curves / curves.cummax() - 1
@@ -246,7 +245,6 @@ def run(body):
     gross, gross_pos, decisions, _ = e.run_strategy(D, M, universe, months, p, 0.0, charges=False)
     net, net_pos, _, net_state = e.run_strategy(D, M, universe, months, p, cost, charges=charges)
     benchmark, sources = e.load_benchmarks(start, end)
-    ew = e.ew_universe_returns(M, universe, months)
     industry = dict(zip(const["Symbol"], const["Industry"])) if "Industry" in const else {}
     # Through records() like every other payload: Streamlit marshals component
     # arguments with a bare json.dumps, which rejects numpy scalars.
@@ -254,8 +252,8 @@ def run(body):
                                  for row in net_state.get("holds_log", [])]))
     return {"index": index, "notices": notices, "sources": sources, "settings": p,
             "lenders": lenders,
-            "net": growth_report(net, net_pos, benchmark, ew, rate),
-            "gross": growth_report(gross, gross_pos, benchmark, ew, rate),
+            "net": growth_report(net, net_pos, benchmark, rate),
+            "gross": growth_report(gross, gross_pos, benchmark, rate),
             "held": held, "decisions": records(decisions)}
 
 

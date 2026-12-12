@@ -280,9 +280,9 @@ export default function Manual({ params, draft }) {
         remain in the pending list.</p>
       <p><strong>Backtest</strong> simulates the same rules between two months. The portfolio is formed at the
         close of the month before the first holding month, rebalanced at every month-end, and valued at the final
-        close without trading. Results are compared with the Nifty 50, the Nifty 500, and an equal-weight
-        portfolio of the same universe. That last line is the fairest benchmark, because it shares the universe
-        and any bias in it, so the gap between it and the strategy is what the stock selection actually added.</p>
+        close without trading. Results are compared with the Nifty 50 and the Nifty 500. Both are large-cap
+        indices, so against a small- or mid-cap universe they flatter the strategy; the Research tab measures
+        it against an equal-weight basket of the same constituents, which is the stricter comparison.</p>
       <div className="callout">A month counts as complete from 5 pm IST on its last calendar day, so the signal
         can be generated on the evening of the month's final session. In live trading the closing price is known
         only after the close, so orders go in NSE's post-close session or at the next day's open.</div>

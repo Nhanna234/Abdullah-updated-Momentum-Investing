@@ -24,7 +24,7 @@ const HERO = {
   research: ['Research record', 'Every study run on the strategy, with the data behind each answer.'],
 }
 const TEXT_MODE = { rules: true, research: true }
-const PALETTE = { Strategy: '#14503C', 'Nifty 50': '#A3ADA6', 'Nifty 500': '#5E7386', 'Equal-weight universe': '#A17A22' }
+const PALETTE = { Strategy: '#14503C', 'Nifty 50': '#A3ADA6', 'Nifty 500': '#5E7386' }
 const DEMO_SERIES = [100, 102, 98, 105, 110, 109, 117, 114, 124, 128, 123, 134, 139, 136, 143, 151, 147, 155, 159, 153, 166, 172, 178]
 const DEMO_GROWTH = DEMO_SERIES.map((value, i) => ({
   Month: new Date(Date.UTC(2024, 11 + i, 1)).toISOString().slice(0, 7),
