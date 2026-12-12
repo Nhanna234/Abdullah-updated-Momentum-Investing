@@ -491,3 +491,11 @@ td:first-child{color:var(--ink);font-weight:500}
 /* An order list is read top to bottom while placing trades, so it never scrolls
    inside itself — the shared 480px table cap would hide the last rows. */
 .orders .table-scroll{max-height:none;overflow:visible}
+
+/* The original sheet sets these with the `font:` shorthand and a class selector,
+   which outranks a bare `h1`/`h2` rule however late it comes, so the display face
+   has to be named on each of them or the page mixes two faces at heading size. */
+.statusband h1,.section-header h2,.panel h2,.drawer h2,.orders .panel-head h2,
+.research > .panel h2,.manual h2{font-family:var(--display);font-optical-sizing:auto}
+.statusband h1{font-weight:700}
+.section-header h2,.panel h2,.drawer h2{font-weight:600;letter-spacing:-.25px}
