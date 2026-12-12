@@ -489,11 +489,28 @@ def run_strategy(D, M, universe_at, months, P, cost, plan_last=False, charges=Tr
         freed = sum(max(0.0, holdings[s]["qty"] * Cf.loc[sig, s] * (1 - sell_c) - sell_fee)
                     for s in {x["Symbol"] for x in exits})
         open_slots = P["top_n"] - len(keep)
-        orders = []
+        orders, per_slot = [], 0.0
         if open_slots > 0:
             per_slot = (cash + freed) / open_slots
             orders = evaluate_candidates(M, sig, sc, keep, open_slots, P, per_slot, buy_c)
-        plan = {"signal": str(sig), "exits": exits, "orders": orders}
+            # Size each order so the plan can be acted on. The fill happens at next
+            # month's open, which is unknown now, so the quantity is indicative: it
+            # is priced off the signal close, or off the trigger for a buy-stop. The
+            # quantity actually sent must be recomputed from the real opening price,
+            # which is what the backtest does.
+            for o in orders:
+                d = str(o.get("Decision", ""))
+                if not (d.startswith("BUY at") or d.startswith("BUY-STOP")):
+                    continue
+                ref = o["Month high"] if d.startswith("BUY-STOP") else o["Close"]
+                qty, spend = buy_lot(per_slot, ref, buy_c)
+                o["Allocation"] = per_slot
+                o["Indicative qty"] = qty
+                o["Indicative cost"] = spend
+                o["Priced off"] = "month high" if d.startswith("BUY-STOP") else "signal close"
+        plan = {"signal": str(sig), "exits": exits, "orders": orders,
+                "cash": cash + freed, "openSlots": open_slots, "perSlot": per_slot,
+                "buyRate": buy_c}
 
     last = months[-1]
     for s, h in holdings.items():

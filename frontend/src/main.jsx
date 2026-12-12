@@ -73,6 +73,51 @@ function Table({ rows, columns }) {
     <tbody>{rows.map((row, i) => <tr key={i}>{keys.map(key => <td key={key}>{format(row[key], key === 'Metric' ? key : row.Metric || key)}</td>)}</tr>)}</tbody>
   </table></div>
 }
+// The orders implied by the latest signal, sized for the money available. Shown only
+// when the execution month has not begun -- that is the window in which the orders can
+// still be placed. Quantities are indicative: the fill is at next month's open, which
+// nobody knows yet, so the figure to send is recomputed from the actual opening price.
+function OpeningOrders({ plan }) {
+  if (!plan || !plan.orders?.length) return null
+  const live = plan.orders.filter(o => o['Indicative qty'] !== undefined)
+  if (!live.length) return null
+  const committed = live.reduce((a, o) => a + (o['Indicative cost'] || 0), 0)
+  const rate = plan.buyRate || 0
+  return <section className="panel orders">
+    <div className="panel-head"><div>
+      <h2>Orders to place</h2>
+      <p>From the {plan.signal} signal · {plan.openSlots} slot{plan.openSlots === 1 ? '' : 's'} open
+        {' '}· {inr(plan.perSlot)} per slot</p>
+    </div></div>
+    <div className="table-scroll"><table><thead><tr>
+      <th>Rank</th><th>Symbol</th><th>Order</th><th className="num">Reference price</th>
+      <th className="num">Qty</th><th className="num">Est. cost</th>
+    </tr></thead><tbody>
+      {live.map(o => {
+        const stop = String(o.Decision).startsWith('BUY-STOP')
+        const ref = stop ? o['Month high'] : o.Close
+        return <tr key={o.Symbol}>
+          <td className="num">{o.Rank}</td>
+          <td><strong>{o.Symbol}</strong></td>
+          <td>{stop ? <em className="tag amber">Buy-stop above {num(o['Month high'])}</em>
+                    : <em className="tag">Buy at open</em>}</td>
+          <td className="num">{num(ref)}<small> {o['Priced off']}</small></td>
+          <td className="num"><strong>{o['Indicative qty']}</strong></td>
+          <td className="num">{inr(o['Indicative cost'])}</td>
+        </tr>
+      })}
+    </tbody></table></div>
+    <div className="callout">
+      <strong>Quantities are indicative.</strong> They are priced off the signal month, because the
+      fill is at the next month's open and that price does not exist yet. On the morning of the
+      first trading day, recompute each one as{' '}
+      <code>qty = floor({Math.round(plan.perSlot).toLocaleString('en-IN')} ÷ (open price × {(1 + rate).toFixed(5)}))</code>,
+      where the multiplier covers brokerage and your slippage assumption. Committing all
+      {' '}{live.length} orders at the reference prices uses {inr(committed)} of {inr(plan.cash)}.
+    </div>
+  </section>
+}
+
 function Card({ label, value, note }) {
   const dir = typeof value === 'string' && (value.startsWith('+') ? 'up' : /^[-\u2212]/.test(value) ? 'down' : '')
   return <article className="metric"><span className="metric-label">{label}</span>
@@ -578,6 +623,7 @@ function App() {
         </> : result ? <>
           <div className="section-header"><div><h2>Portfolio overview</h2><p>{result.index}, priced {result.asOf}</p></div></div>
           <div className="metrics"><Card icon={TrendingUp} label="Portfolio value" value={inr(result.value)} note="Marked to market"/><Card icon={Database} label="Cash" value={inr(result.cash)} note="Includes cash reserved for pending orders"/><Card icon={BriefcaseBusiness} label="Stocks held" value={result.holdings.length}/><Card icon={Activity} label="Pending buy-stops" value={result.pending.length} tone="amber"/></div>
+          <OpeningOrders plan={result.plan}/>
           <RankLadder ranks={result.ranks} holdings={result.holdings} topN={params.top_n} threshold={params.threshold}/>
           <Panel title="Position detail"><Table rows={result.holdings}/></Panel>
           <div className="two-panels"><Panel title="Pending orders"><Table rows={result.pending}/></Panel><Panel title="Latest exits"><Table rows={result.exits}/></Panel></div>

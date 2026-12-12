@@ -203,7 +203,11 @@ export default function Manual({ params, draft }) {
         therefore bought at the <strong>opening price of the following month</strong>, and takes one slot from
         that moment. Sells work the same way, so the proceeds of an exit fund the entries on the same morning.
         The gap between the close that produced the signal and the open that fills it is real risk, and it is
-        the strategy's, not an artefact of the backtest.</Rule>
+        the strategy's, not an artefact of the backtest.{' '}
+        <strong>Placing them:</strong> once a month has closed and the next has not begun, Present
+        holdings shows an <em>Orders to place</em> panel listing each order with its reference price
+        and an indicative quantity. Those quantities are priced off the signal month; the number
+        actually sent is recomputed from the real opening price, by rule A6.</Rule>
       <Rule id="E3" name="Weak close: wait for confirmation">
         {params.low_cr_action === 'pending'
           ? 'If CR is below the minimum, no purchase is made at the close. Instead a buy-stop is placed at the high of the signal month, valid for the next month only. The slot and its cash are reserved immediately, so no other stock can take them.'
