@@ -110,11 +110,9 @@ export default function Manual({ params, draft }) {
     </Section>
 
     <Section title="1. Universe" hint="Which stocks are eligible in the first place">
-      <p>Pick one universe in the <strong>Stock universe</strong> box. Seven are NSE index lists (Nifty 50,
-        Nifty 100, LargeMidcap 250, Smallcap 250, Nifty 500, Microcap 250, Total Market). The eighth,
-        <strong> Quality Stocks</strong>, is a Chartink screen for improving ROCE and growth, refreshed every
-        quarter. A Chartink scan is applied only to the <em>following</em> quarter, so the screener never
-        trades on fundamentals that were not yet public.</p>
+      <p>Pick one universe in the <strong>Stock universe</strong> box. All seven are NSE index lists:
+        Nifty 50, Nifty 100, LargeMidcap 250, Smallcap 250, Nifty 500, Microcap 250 and Total Market.
+        To screen on something else, upload your own effective-date CSV under Settings.</p>
       <p>For the index lists the current membership is used for every past month unless you upload a
         constituent history file under Settings (one column per effective date, header
         <code> YYYY-MM-DD</code>, one ticker per cell). Without that file, past backtests carry look-ahead
@@ -292,8 +290,6 @@ export default function Manual({ params, draft }) {
       <ul>
         <li><strong>Index membership</strong> — niftyindices.com, falling back to the NSE archives and then to a
           snapshot bundled with the app. The app tells you when a bundled snapshot was used.</li>
-        <li><strong>Quality Stocks</strong> — a saved Chartink screen, captured near the end of each quarter and
-          applied to the quarter that follows.</li>
         <li><strong>Prices</strong> — Yahoo Finance daily open, high, low and close, adjusted for splits and
           bonuses but not dividends unless you switch that on in Settings.</li>
         <li><strong>Benchmarks</strong> — Nifty 50 and Nifty 500 closes from niftyindices.com, with Yahoo as a

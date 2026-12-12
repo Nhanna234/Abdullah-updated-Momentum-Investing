@@ -295,6 +295,4 @@ of the equal-weight universe return, not far above it, until the constituent his
 1. **Constituents are a single snapshot** (Q7). Binding on every broad-universe number here.
 2. **CAGR is not reported for windows under 12 months** — annualising a sub-year window is
    meaningless, so those runs appear only in drawdown and same-window analysis.
-3. **Quality Stocks universe** is built from a Chartink history that covers holding quarters only
-   through 1 Jan 2027, so that universe stops working from April 2027.
-4. Dividends are not modelled; prices are split and bonus adjusted only.
+3. Dividends are not modelled; prices are split and bonus adjusted only.

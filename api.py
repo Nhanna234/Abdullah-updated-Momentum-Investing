@@ -21,7 +21,10 @@ DIST = ROOT / "frontend" / "dist"
 ROLLING_WINDOWS = (12, 24, 36)
 # NSE basic-industry labels, kept between runs so NSE is asked only about new symbols.
 INDUSTRY_CACHE = ROOT / ".basic-industry.json"
-INDEXES = [*e.INDEX_FILES, "Quality Stocks"]
+# Quality Stocks was retired from the selectable list on 12 Dec 2026. The loader in
+# quality_stocks.py and the branch in load_universe are intact, so restoring it is
+# a matter of appending "Quality Stocks" here and to INDEXES in frontend/src/main.jsx.
+INDEXES = list(e.INDEX_FILES)
 # The sidebar's universe filters, kept apart from the strategy parameters above.
 FILTERS = dict(exclude_lenders=True, exclude_financials=False, omit="", keep="")
 DEFAULTS = dict(lookback=10, skip=2, top_n=10, threshold=20, ema_span=12, f1=True,

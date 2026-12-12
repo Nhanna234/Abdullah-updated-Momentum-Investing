@@ -306,9 +306,6 @@ export default function Research({ version }) {
         <li><strong>CAGR is not reported for windows under 12 months</strong>, because
           annualising a sub-year window is meaningless. Those runs appear only in the drawdown
           and same-window analysis.</li>
-        <li>The <strong>Quality Stocks</strong> universe is built from a Chartink history that
-          covers holding quarters only through 1 January 2027, so that universe stops working
-          from April 2027.</li>
         <li>Dividends are not modelled. Prices are split and bonus adjusted only.</li>
       </ol>
     </Section>

@@ -13,7 +13,7 @@ python api.py
 
 Open http://127.0.0.1:8765. The server listens on this computer only. For Vite development, leave the Python API running and open a second terminal with `npm.cmd --prefix frontend run dev`.
 
-Select **Quality Stocks** for the built-in quarterly history, or upload an effective-date CSV under **Settings**. Uploaded history overrides the built-in history. Use `YYYY-MM-DD` column headers and put one ticker per cell. Chartink historical snapshots can repaint. The first backtest or holdings calculation can take a few minutes while prices download.
+To backtest against a membership list that changes over time, upload an effective-date CSV under **Settings**; it overrides the current constituent list. Use `YYYY-MM-DD` column headers and put one ticker per cell. The first backtest or holdings calculation can take a few minutes while prices download.
 
 Run `python -m streamlit run app.py` to use the React dashboard through Streamlit. On Community Cloud, use `app.py` as the entry point and commit the built `frontend/dist` assets after changing the frontend. The legacy interface is available locally with `python -m streamlit run streamlit_legacy.py`. Both interfaces share `engine.py`.
 
