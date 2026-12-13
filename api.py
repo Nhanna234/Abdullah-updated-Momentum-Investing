@@ -106,6 +106,14 @@ def load_universe(body, index):
                 f"drifts from the index, so results may differ from a run that reached NSE. "
                 f"Re-run to try again, or tick 'Require the live constituent list' in Settings "
                 f"to make this an error instead of a substitution.")
+    non_eq = list(const.attrs.get("non_eq") or [])
+    if non_eq:
+        notices.append(
+            f"! {len(non_eq)} member{'s' if len(non_eq) > 1 else ''} of {index} "
+            f"{'are' if len(non_eq) > 1 else 'is'} not in NSE's EQ series and so cannot be "
+            f"ranked or held: {', '.join(non_eq)}. NSE moves a stock to the BE "
+            f"(trade-for-trade) series under surveillance, often after a sharp rise, and that "
+            f"removes it from this backtest's whole history.")
     if body.get("history"):
         csource = "uploaded effective-date CSV"
         source = input_csv(body["history"])
@@ -270,6 +278,7 @@ def run(body):
     settings = {**p,
                 "universe": index,
                 "universe size": len(symbols),
+                "non-EQ members excluded": ", ".join(const.attrs.get("non_eq") or []) or "(none)",
                 "constituent source": csource,
                 "first held month": str(first), "last month": str(last),
                 "trading cost per side": cost,

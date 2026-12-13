@@ -33,7 +33,7 @@ INDEX_FILES = {
 }
 
 CONSTITUENT_SNAPSHOTS = Path(__file__).resolve().parent / "constituents"
-CONSTITUENT_SNAPSHOT_DATE = "15 Nov 2026"
+CONSTITUENT_SNAPSHOT_DATE = "13 Dec 2026"
 
 # NSE's Nifty NBFC index lists every NBFC in the Nifty Total Market. lender_filter uses it
 # to recognise lenders whose names carry no lending word, such as Tata Capital.
@@ -73,13 +73,22 @@ def _parse_constituents(df: pd.DataFrame) -> pd.DataFrame:
     df.columns = [str(c).strip() for c in df.columns]
     if "Symbol" not in df.columns:
         raise ValueError(f"No 'Symbol' column (columns: {list(df.columns)})")
+    # Only the EQ series is tradeable the way this strategy trades. NSE moves a stock into
+    # BE (trade-for-trade) under surveillance, usually after a sharp run -- exactly the stocks
+    # momentum wants -- and that reclassification silently removes it from the universe and
+    # from every past month of a backtest. Report what was filtered so it is never invisible.
+    dropped = []
     if "Series" in df.columns:
-        df = df[df["Series"].astype(str).str.strip() == "EQ"]
+        series = df["Series"].astype(str).str.strip()
+        dropped = sorted(df.loc[series != "EQ", "Symbol"].map(_clean).tolist())
+        df = df[series == "EQ"]
     df["Symbol"] = df["Symbol"].map(_clean)
     for c in ("Company Name", "Industry"):
         if c not in df.columns:
             df[c] = ""
-    return df.drop_duplicates("Symbol")[["Symbol", "Company Name", "Industry"]].reset_index(drop=True)
+    out = df.drop_duplicates("Symbol")[["Symbol", "Company Name", "Industry"]].reset_index(drop=True)
+    out.attrs["non_eq"] = dropped
+    return out
 
 @st.cache_data(ttl=24 * 3600, show_spinner="Fetching index constituents…")
 def load_constituents(index_name: str, require_live: bool = False) -> tuple[pd.DataFrame, str]:
