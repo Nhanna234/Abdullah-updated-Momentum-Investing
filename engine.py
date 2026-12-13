@@ -30,6 +30,7 @@ INDEX_FILES = {
     "Nifty 500": "ind_nifty500list.csv",
     "Nifty Microcap 250": "ind_niftymicrocap250_list.csv",
     "Nifty Total Market": "ind_niftytotalmarket_list.csv",
+    "Nifty 1000": "ind_nifty1000_list.csv",
 }
 
 CONSTITUENT_SNAPSHOTS = Path(__file__).resolve().parent / "constituents"
