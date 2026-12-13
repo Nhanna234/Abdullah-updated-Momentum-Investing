@@ -4,7 +4,7 @@ import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/500.css'
 import React, { useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Activity, ArrowDownRight, ArrowDownToLine, ArrowRight, ArrowUpRight, BarChart3, BookOpen, BriefcaseBusiness, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Database, Download, FileSpreadsheet, FlaskConical, Layers3, LineChart, Menu, Play, Settings2, TrendingUp, Upload, X } from 'lucide-react'
+import { Activity, ArrowDownRight, ArrowDownToLine, ArrowRight, ArrowUpRight, BarChart3, BookOpen, BriefcaseBusiness, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Database, Download, FileSpreadsheet, FlaskConical, Layers3, LineChart, Menu, Play, Settings2, TrendingUp, TriangleAlert, Upload, X } from 'lucide-react'
 import { CartesianGrid, Line, LineChart as Chart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import './style.css'
 import { streamlitRequest } from './streamlit.js'
@@ -282,6 +282,8 @@ function Settings({ open, close, draft, update, params, setParams, config }) {
       <Field label="Risk-free rate (% p.a.)"><input type="number" min="0" max="12" step=".25" value={draft.rf} onChange={e => update({ rf: +e.target.value })}/></Field>
       <Field label="Idle cash return (% p.a.)"><input type="number" min="0" max="12" step=".5" value={params.cash_ret * 100} onChange={e => setParams({...params,cash_ret:+e.target.value/100})}/></Field>
       <label className="check wide"><input type="checkbox" checked={!!draft.adjusted} onChange={e => update({ adjusted: e.target.checked })}/>Use dividend-adjusted prices</label>
+      <label className="check wide"><input type="checkbox" checked={!!draft.requireLive} onChange={e => update({ requireLive: e.target.checked })}/>Require the live constituent list</label>
+      <p className="hint">On by choice: if NSE cannot be reached, the run fails instead of quietly falling back to the bundled snapshot, which holds a different set of stocks and so gives different results.</p>
     </div>
     <button type="button" className="primary drawer-done" onClick={close}>Apply settings <ArrowRight size={16}/></button>
   </aside></div>
@@ -289,7 +291,7 @@ function Settings({ open, close, draft, update, params, setParams, config }) {
 
 // The universe filters are remembered per browser and apply to both tabs. Storage can be
 // unavailable or blocked, so every read and write is allowed to fail quietly.
-const FILTER_KEYS = ['excludeLenders', 'excludeFinancials', 'omit', 'keep']
+const FILTER_KEYS = ['excludeLenders', 'excludeFinancials', 'omit', 'keep', 'requireLive']
 const FILTER_STORE = 'momentum-lab.filters'
 const FILTER_DEFAULTS = { excludeLenders: true, excludeFinancials: false, omit: '', keep: '' }
 
@@ -536,6 +538,7 @@ function App() {
       const inputs = { ...draft, mode, params, cost: draft.cost / 100, rf: draft.rf / 100,
         charges: draft.charges !== false,
         exclude_lenders: !!draft.excludeLenders, exclude_financials: !!draft.excludeFinancials,
+        require_live: !!draft.requireLive,
         omit: draft.omit || '', keep: draft.keep || '' }
       const data = await request('run', inputs)
       setResults(old => ({ ...old, [mode]: { ...data, range: [draft.first, mode === 'backtest' ? draft.last : config.latest] } }))
@@ -608,7 +611,9 @@ function App() {
         </form>}
         {loading && <div className="notice" role="status"><Activity size={17}/> Calculating strategy results. The first data download may take a few minutes.</div>}
         {error && <div className="notice error" role="alert">{error}</div>}
-        {result?.notices?.map(message => <div className="notice" key={message}><CircleHelp size={16}/>{message}</div>)}
+        {result?.notices?.map(message => message.startsWith('! ')
+          ? <div className="notice error" role="alert" key={message}><TriangleAlert size={16}/>{message.slice(2)}</div>
+          : <div className="notice" key={message}><CircleHelp size={16}/>{message}</div>)}
         {!TEXT_MODE[mode] && <LenderSummary lenders={result?.lenders}/>}
 
         {mode === 'research' ? <>

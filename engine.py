@@ -82,7 +82,13 @@ def _parse_constituents(df: pd.DataFrame) -> pd.DataFrame:
     return df.drop_duplicates("Symbol")[["Symbol", "Company Name", "Industry"]].reset_index(drop=True)
 
 @st.cache_data(ttl=24 * 3600, show_spinner="Fetching index constituents…")
-def load_constituents(index_name: str) -> tuple[pd.DataFrame, str]:
+def load_constituents(index_name: str, require_live: bool = False) -> tuple[pd.DataFrame, str]:
+    """Fetch the index's member list, newest first, falling back to the bundled snapshot.
+
+    The snapshot is a dated copy and drifts from the index between refreshes, which silently
+    changes every backtest built on it -- a stock the index has since added is simply absent,
+    and its whole trade history disappears. `require_live` refuses that substitution and
+    raises instead, for runs where a wrong universe is worse than no answer."""
     fname, errors = INDEX_FILES[index_name], []
     for m in CONSTITUENT_MIRRORS:
         url = m.format(f=fname)
@@ -92,6 +98,12 @@ def load_constituents(index_name: str) -> tuple[pd.DataFrame, str]:
             return _parse_constituents(pd.read_csv(io.StringIO(r.text))), url
         except Exception as e:  # noqa: BLE001
             errors.append(f"{url}: {e}")
+    if require_live:
+        raise RuntimeError(
+            f"Could not download the live {index_name} constituent list, and this run is set to "
+            f"require it. The bundled snapshot ({CONSTITUENT_SNAPSHOT_DATE}) would give a "
+            f"different universe and so different results. Retry, upload a constituent list "
+            f"from Settings, or clear 'Require the live constituent list'.\n" + "\n".join(errors))
     snapshot = CONSTITUENT_SNAPSHOTS / fname
     if snapshot.is_file():
         return (_parse_constituents(pd.read_csv(snapshot)),

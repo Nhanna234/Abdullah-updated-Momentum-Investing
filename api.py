@@ -96,10 +96,16 @@ def load_universe(body, index):
         quality = load_quality_history()
         const = e._parse_constituents(pd.read_csv(QUALITY_CSV))
     else:
-        const, source = e.load_constituents(index)
+        const, source = e.load_constituents(index, bool(body.get("require_live")))
         csource = source
         if source.startswith("bundled NSE snapshot"):
-            notices.append(f"{index} is using the {source}.")
+            # Loud, because this is the difference that silently rewrites a backtest: a run on
+            # the snapshot can hold a different set of stocks from a run on the live list.
+            notices.append(
+                f"! {index} could not be downloaded, so this run used the {source}. That list "
+                f"drifts from the index, so results may differ from a run that reached NSE. "
+                f"Re-run to try again, or tick 'Require the live constituent list' in Settings "
+                f"to make this an error instead of a substitution.")
     if body.get("history"):
         csource = "uploaded effective-date CSV"
         source = input_csv(body["history"])
@@ -270,6 +276,7 @@ def run(body):
                 "dividend-adjusted prices": bool(body.get("adjusted")),
                 "exclude lenders": bool(body.get("exclude_lenders", True)),
                 "exclude all financial companies": bool(body.get("exclude_financials", False)),
+                "require live constituent list": bool(body.get("require_live")),
                 "always exclude": body.get("omit", "").strip() or "(none)",
                 "never exclude": body.get("keep", "").strip() or "(none)",
                 "symbols excluded": len(lenders.get("excluded", [])) if isinstance(lenders, dict) else 0,
