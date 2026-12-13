@@ -84,6 +84,7 @@ def exclusions(body, const, quality_sectors, notices):
 
 def load_universe(body, index):
     quality, history, uploaded_symbols, notices = None, None, [], []
+    csource = "uploaded constituent list"
     if body.get("constituents"):
         const = e._parse_constituents(pd.read_csv(input_csv(body["constituents"])))
     elif index == "Quality Stocks":
@@ -96,9 +97,11 @@ def load_universe(body, index):
         const = e._parse_constituents(pd.read_csv(QUALITY_CSV))
     else:
         const, source = e.load_constituents(index)
+        csource = source
         if source.startswith("bundled NSE snapshot"):
             notices.append(f"{index} is using the {source}.")
     if body.get("history"):
+        csource = "uploaded effective-date CSV"
         source = input_csv(body["history"])
         headers = pd.read_csv(source, nrows=0).columns
         if not headers.str.fullmatch(r"\d{4}-\d{2}-\d{2}").all():
@@ -122,7 +125,8 @@ def load_universe(body, index):
             base = const["Symbol"].tolist()
         return [s for s in base if s not in excluded]
 
-    return const, universe_at, quality is not None and history is None, uploaded_symbols, notices, report
+    return (const, universe_at, quality is not None and history is None, uploaded_symbols,
+            notices, report, csource)
 
 
 def growth_report(vals, pos, bench, rate):
@@ -218,7 +222,7 @@ def run(body):
     months = list(pd.period_range(first - 1, last, freq="M"))
     if last > latest or len(months) < (1 if present else 3):
         raise ValueError("Choose a valid date range ending in a completed month. Backtests require two holding months.")
-    const, universe, quality, uploaded, notices, lenders = load_universe(body, index)
+    const, universe, quality, uploaded, notices, lenders, csource = load_universe(body, index)
     rebalances = months if present else months[:-1]
     symbols = ({symbol for t in rebalances for symbol in universe(t)} if quality else
                set(const["Symbol"]) | set(uploaded))
@@ -253,7 +257,25 @@ def run(body):
     # arguments with a bare json.dumps, which rejects numpy scalars.
     held = records(pd.DataFrame([{**row, "Industry": industry.get(row["Symbol"]) or ""}
                                  for row in net_state.get("holds_log", [])]))
-    return {"index": index, "notices": notices, "sources": sources, "settings": p,
+    # The Settings sheet is what makes two exports comparable, so it records the whole run,
+    # not just the strategy parameters: which universe and constituent list, what the trading
+    # cost and exclusions were, and which build produced it. Every one of these changes the
+    # result, and none of them was recoverable from the old export.
+    settings = {**p,
+                "universe": index,
+                "universe size": len(symbols),
+                "constituent source": csource,
+                "first held month": str(first), "last month": str(last),
+                "trading cost per side": cost,
+                "dividend-adjusted prices": bool(body.get("adjusted")),
+                "exclude lenders": bool(body.get("exclude_lenders", True)),
+                "exclude all financial companies": bool(body.get("exclude_financials", False)),
+                "always exclude": body.get("omit", "").strip() or "(none)",
+                "never exclude": body.get("keep", "").strip() or "(none)",
+                "symbols excluded": len(lenders.get("excluded", [])) if isinstance(lenders, dict) else 0,
+                "logic version": e.LOGIC_VERSION,
+                "run at": datetime.now(e.IST).strftime("%Y-%m-%d %H:%M IST")}
+    return {"index": index, "notices": notices, "sources": sources, "settings": settings,
             "lenders": lenders,
             "net": growth_report(net, net_pos, benchmark, rate),
             "gross": growth_report(gross, gross_pos, benchmark, rate),
