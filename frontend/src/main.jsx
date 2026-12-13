@@ -282,6 +282,8 @@ function Settings({ open, close, draft, update, params, setParams, config }) {
       <Field label="Risk-free rate (% p.a.)"><input type="number" min="0" max="12" step=".25" value={draft.rf} onChange={e => update({ rf: +e.target.value })}/></Field>
       <Field label="Idle cash return (% p.a.)"><input type="number" min="0" max="12" step=".5" value={params.cash_ret * 100} onChange={e => setParams({...params,cash_ret:+e.target.value/100})}/></Field>
       <label className="check wide"><input type="checkbox" checked={!!draft.adjusted} onChange={e => update({ adjusted: e.target.checked })}/>Use dividend-adjusted prices</label>
+      <label className="check wide"><input type="checkbox" checked={draft.includeT2T !== false} onChange={e => update({ includeT2T: e.target.checked })}/>Include trade-for-trade (BE) stocks</label>
+      <p className="hint">On by default. NSE moves a stock to the BE series under surveillance, usually after a sharp rise. BE is delivery-only with full margin, which is how this strategy trades. Untick to restrict the universe to the EQ series.</p>
       <label className="check wide"><input type="checkbox" checked={!!draft.requireLive} onChange={e => update({ requireLive: e.target.checked })}/>Require the live constituent list</label>
       <p className="hint">On by choice: if NSE cannot be reached, the run fails instead of quietly falling back to the bundled snapshot, which holds a different set of stocks and so gives different results.</p>
     </div>
@@ -291,9 +293,10 @@ function Settings({ open, close, draft, update, params, setParams, config }) {
 
 // The universe filters are remembered per browser and apply to both tabs. Storage can be
 // unavailable or blocked, so every read and write is allowed to fail quietly.
-const FILTER_KEYS = ['excludeLenders', 'excludeFinancials', 'omit', 'keep', 'requireLive']
+const FILTER_KEYS = ['excludeLenders', 'excludeFinancials', 'omit', 'keep', 'requireLive', 'includeT2T']
 const FILTER_STORE = 'momentum-lab.filters'
-const FILTER_DEFAULTS = { excludeLenders: true, excludeFinancials: false, omit: '', keep: '' }
+const FILTER_DEFAULTS = { excludeLenders: true, excludeFinancials: false, omit: '', keep: '',
+  includeT2T: true }
 
 function loadFilters() {
   try {
@@ -538,7 +541,7 @@ function App() {
       const inputs = { ...draft, mode, params, cost: draft.cost / 100, rf: draft.rf / 100,
         charges: draft.charges !== false,
         exclude_lenders: !!draft.excludeLenders, exclude_financials: !!draft.excludeFinancials,
-        require_live: !!draft.requireLive,
+        require_live: !!draft.requireLive, include_t2t: draft.includeT2T !== false,
         omit: draft.omit || '', keep: draft.keep || '' }
       const data = await request('run', inputs)
       setResults(old => ({ ...old, [mode]: { ...data, range: [draft.first, mode === 'backtest' ? draft.last : config.latest] } }))

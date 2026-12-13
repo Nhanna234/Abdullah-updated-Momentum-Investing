@@ -96,7 +96,8 @@ def load_universe(body, index):
         quality = load_quality_history()
         const = e._parse_constituents(pd.read_csv(QUALITY_CSV))
     else:
-        const, source = e.load_constituents(index, bool(body.get("require_live")))
+        const, source = e.load_constituents(index, bool(body.get("require_live")),
+                                            bool(body.get("include_t2t", True)))
         csource = source
         if source.startswith("bundled NSE snapshot"):
             # Loud, because this is the difference that silently rewrites a backtest: a run on
@@ -106,14 +107,27 @@ def load_universe(body, index):
                 f"drifts from the index, so results may differ from a run that reached NSE. "
                 f"Re-run to try again, or tick 'Require the live constituent list' in Settings "
                 f"to make this an error instead of a substitution.")
-    non_eq = list(const.attrs.get("non_eq") or [])
-    if non_eq:
+    t2t_in = list(const.attrs.get("t2t_included") or [])
+    t2t_out = list(const.attrs.get("t2t_excluded") or [])
+    non_equity = list(const.attrs.get("non_equity") or [])
+    if t2t_in:
         notices.append(
-            f"! {len(non_eq)} member{'s' if len(non_eq) > 1 else ''} of {index} "
-            f"{'are' if len(non_eq) > 1 else 'is'} not in NSE's EQ series and so cannot be "
-            f"ranked or held: {', '.join(non_eq)}. NSE moves a stock to the BE "
-            f"(trade-for-trade) series under surveillance, often after a sharp rise, and that "
-            f"removes it from this backtest's whole history.")
+            f"{len(t2t_in)} member{'s' if len(t2t_in) > 1 else ''} of {index} "
+            f"{'are' if len(t2t_in) > 1 else 'is'} in NSE's BE (trade-for-trade) series and "
+            f"{'are' if len(t2t_in) > 1 else 'is'} included: {', '.join(t2t_in)}. These are "
+            f"delivery-only with full margin and are usually under surveillance after a sharp "
+            f"rise. Untick 'Include trade-for-trade stocks' in Settings to leave them out.")
+    if t2t_out:
+        notices.append(
+            f"! {len(t2t_out)} trade-for-trade member{'s' if len(t2t_out) > 1 else ''} of "
+            f"{index} {'are' if len(t2t_out) > 1 else 'is'} excluded and cannot be ranked or "
+            f"held: {', '.join(t2t_out)}. A stock NSE moves to BE leaves the universe for "
+            f"every month of the backtest, not just from today.")
+    if non_equity:
+        notices.append(
+            f"{len(non_equity)} member{'s' if len(non_equity) > 1 else ''} of {index} "
+            f"{'are' if len(non_equity) > 1 else 'is'} not equity (REITs and InvITs) and "
+            f"{'are' if len(non_equity) > 1 else 'is'} never included: {', '.join(non_equity)}.")
     if body.get("history"):
         csource = "uploaded effective-date CSV"
         source = input_csv(body["history"])
@@ -278,7 +292,10 @@ def run(body):
     settings = {**p,
                 "universe": index,
                 "universe size": len(symbols),
-                "non-EQ members excluded": ", ".join(const.attrs.get("non_eq") or []) or "(none)",
+                "include trade-for-trade (BE)": bool(body.get("include_t2t", True)),
+                "trade-for-trade members": ", ".join(const.attrs.get("t2t_included") or
+                                                     const.attrs.get("t2t_excluded") or []) or "(none)",
+                "non-equity members excluded": ", ".join(const.attrs.get("non_equity") or []) or "(none)",
                 "constituent source": csource,
                 "first held month": str(first), "last month": str(last),
                 "trading cost per side": cost,

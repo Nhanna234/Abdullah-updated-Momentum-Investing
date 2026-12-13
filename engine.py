@@ -68,30 +68,35 @@ def last_completed_month() -> pd.Period:
 def _clean(s) -> str:
     return str(s).strip().upper().replace(".NS", "")
 
-def _parse_constituents(df: pd.DataFrame) -> pd.DataFrame:
+def _parse_constituents(df: pd.DataFrame, include_t2t: bool = True) -> pd.DataFrame:
     df = df.copy()
     df.columns = [str(c).strip() for c in df.columns]
     if "Symbol" not in df.columns:
         raise ValueError(f"No 'Symbol' column (columns: {list(df.columns)})")
-    # Only the EQ series is tradeable the way this strategy trades. NSE moves a stock into
-    # BE (trade-for-trade) under surveillance, usually after a sharp run -- exactly the stocks
-    # momentum wants -- and that reclassification silently removes it from the universe and
-    # from every past month of a backtest. Report what was filtered so it is never invisible.
-    dropped = []
+    # NSE moves a stock into BE (trade-for-trade) under surveillance, usually after a sharp
+    # run -- exactly the stocks momentum buys. BE is delivery-only with full margin, which is
+    # how this strategy trades anyway, so it is kept by default; `include_t2t=False` drops it.
+    # Other series (RR for REITs and InvITs) are not equities and are never included.
+    t2t_in, t2t_out, other = [], [], []
     if "Series" in df.columns:
         series = df["Series"].astype(str).str.strip()
-        dropped = sorted(df.loc[series != "EQ", "Symbol"].map(_clean).tolist())
-        df = df[series == "EQ"]
+        sym = df["Symbol"].map(_clean)
+        be = series == "BE"
+        t2t_in = sorted(sym[be].tolist()) if include_t2t else []
+        t2t_out = [] if include_t2t else sorted(sym[be].tolist())
+        other = sorted(sym[~series.isin(("EQ", "BE"))].tolist())
+        df = df[series.isin(("EQ", "BE") if include_t2t else ("EQ",))]
     df["Symbol"] = df["Symbol"].map(_clean)
     for c in ("Company Name", "Industry"):
         if c not in df.columns:
             df[c] = ""
     out = df.drop_duplicates("Symbol")[["Symbol", "Company Name", "Industry"]].reset_index(drop=True)
-    out.attrs["non_eq"] = dropped
+    out.attrs.update(t2t_included=t2t_in, t2t_excluded=t2t_out, non_equity=other)
     return out
 
 @st.cache_data(ttl=24 * 3600, show_spinner="Fetching index constituents…")
-def load_constituents(index_name: str, require_live: bool = False) -> tuple[pd.DataFrame, str]:
+def load_constituents(index_name: str, require_live: bool = False,
+                      include_t2t: bool = True) -> tuple[pd.DataFrame, str]:
     """Fetch the index's member list, newest first, falling back to the bundled snapshot.
 
     The snapshot is a dated copy and drifts from the index between refreshes, which silently
@@ -104,7 +109,7 @@ def load_constituents(index_name: str, require_live: bool = False) -> tuple[pd.D
         try:
             r = requests.get(url, headers={"User-Agent": UA, "Accept": "text/csv,*/*"}, timeout=25)
             r.raise_for_status()
-            return _parse_constituents(pd.read_csv(io.StringIO(r.text))), url
+            return _parse_constituents(pd.read_csv(io.StringIO(r.text)), include_t2t), url
         except Exception as e:  # noqa: BLE001
             errors.append(f"{url}: {e}")
     if require_live:
@@ -115,7 +120,7 @@ def load_constituents(index_name: str, require_live: bool = False) -> tuple[pd.D
             f"from Settings, or clear 'Require the live constituent list'.\n" + "\n".join(errors))
     snapshot = CONSTITUENT_SNAPSHOTS / fname
     if snapshot.is_file():
-        return (_parse_constituents(pd.read_csv(snapshot)),
+        return (_parse_constituents(pd.read_csv(snapshot), include_t2t),
                 f"bundled NSE snapshot, {CONSTITUENT_SNAPSHOT_DATE}")
     raise RuntimeError("Could not download the constituent list. Upload it from the sidebar.\n"
                        + "\n".join(errors))
